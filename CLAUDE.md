@@ -35,7 +35,7 @@
 
 ## 브랜치, PR, 머지
 
-- 작업은 `<type>/<영문-요약>` 브랜치에서 하고 PR로 main에 합친다. 예: `feat/booking-create`
+- 작업은 `<type>/<영문-요약>` 브랜치에서 하고 PR로 main에 합친다. 예: `feat/booking-create`. PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md`를 따른다.
 - 머지는 사용자가 요청할 때만 한다. CI 결과와 충돌을 확인하고, CI가 없거나 문제가 있으면 먼저 알린다.
 - 머지는 `gh pr merge --merge --delete-branch`로 한다. 스쿼시와 리베이스는 금지한다. 끝나면 로컬 main을 최신으로 맞추고 브랜치 정리를 확인한다.
 

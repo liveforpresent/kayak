@@ -1,0 +1,3 @@
+#!/bin/sh
+# Git pre-commit 훅. 저장소마다 한 번 설정한다: git config core.hooksPath .claude/hooks
+exec node "$(dirname "$0")/check-secrets.mjs"

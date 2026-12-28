@@ -33,6 +33,12 @@
 - type은 feat, fix, refactor, test, docs, chore 중에서 고른다.
 - 이유가 제목에 드러나지 않으면 본문에 적는다.
 
+## 에이전트와 스킬
+
+- 규칙 하나를 구현할 때: `implement-rule` 스킬에 BR 번호를 전달한다.
+- 기능 하나가 끝났을 때: `rule-reviewer`에 변경 파일과 BR 번호를 전달한다.
+- 규칙을 바꿨거나 테스트를 설계할 때: `test-adversary`로 반례를 찾는다.
+
 ## 문서 위치
 
 - 공통 문서: `docs/`

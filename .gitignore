@@ -1,0 +1,33 @@
+# 비밀값
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Claude Code 개인 설정과 작업용 worktree
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Java, Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+*.class
+*.log
+hs_err_pid*
+
+# Node
+node_modules/
+dist/
+
+# IDE, OS
+.idea/
+*.iml
+out/
+.vscode/
+.DS_Store
+Thumbs.db

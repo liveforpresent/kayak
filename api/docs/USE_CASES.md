@@ -30,12 +30,12 @@
 | UC-11 | 조기 종료 | `endEarly` | booking | 처리 | 관리자(타인) | REQ-09, REQ-11 | BR-03, BR-10, BR-35, BR-36, BR-42 | 중 | 7 |
 | UC-12 | 장소 탐색 | `searchPlaces` | place | 조회 | 로그인 | REQ-03 | BR-05 | 상 | 3 |
 | UC-13 | 빈 장소 검색 | `searchAvailablePlaces` | booking | 조회 | 로그인 | REQ-03 | BR-05, BR-11~19, BR-22, BR-27, BR-37 | 중 | 5 |
-| UC-14 | 장소 일정 | `getPlaceSchedule` | booking | 조회 | 로그인 | REQ-03, REQ-05, REQ-11 | BR-04, BR-05, BR-27, BR-39 | 상 | 5 |
-| UC-15 | 내 예약 | `listMyBookings` | booking | 조회 | 로그인 | REQ-05 | BR-27, BR-39, BR-40 | 상 | 4 |
-| UC-16 | 예약 상세 | `getBooking` | booking | 조회 | 예약자, 관리자 | REQ-05, REQ-11 | BR-04, BR-27, BR-39 | 하 | 10 |
-| UC-17 | 예약 이력 | `getBookingHistory` | booking | 조회 | 예약자, 관리자 | REQ-05, REQ-11 | BR-40 | 하 | 10 |
-| UC-18 | 승인 대기 목록 | `listPendingBookings` | booking | 조회 | 관리자 | REQ-08 | BR-27, BR-28 | 상 | 6 |
-| UC-19 | 점검 영향 예약 | `listAffectedBookings` | booking | 조회 | 관리자 | REQ-09 | BR-27, BR-37, BR-39 | 중 | 9 |
+| UC-14 | 장소 일정 | `getPlaceSchedule` | booking | 조회 | 로그인 | REQ-03, REQ-05, REQ-11 | BR-04, BR-05, BR-27, BR-39, BR-44 | 상 | 5 |
+| UC-15 | 내 예약 | `listMyBookings` | booking | 조회 | 로그인 | REQ-05 | BR-27, BR-39, BR-40, BR-45, BR-46 | 상 | 4 |
+| UC-16 | 예약 상세 | `getBooking` | booking | 조회 | 예약자, 관리자 | REQ-05, REQ-11 | BR-04, BR-27, BR-39, BR-42, BR-43 | 하 | 10 |
+| UC-17 | 예약 이력 | `getBookingHistory` | booking | 조회 | 예약자, 관리자 | REQ-05, REQ-11 | BR-40, BR-43 | 하 | 10 |
+| UC-18 | 승인 대기 목록 | `listPendingBookings` | booking | 조회 | 관리자 | REQ-08 | BR-27, BR-28, BR-46 | 상 | 6 |
+| UC-19 | 점검 영향 예약 | `listAffectedBookings` | booking | 조회 | 관리자 | REQ-09 | BR-27, BR-37, BR-39, BR-46 | 중 | 9 |
 | UC-20 | 장소 설정 변경 | `changeSettings` | place | 처리 | 관리자 | REQ-09, REQ-12 | BR-07, BR-08, BR-09, BR-37, BR-42 | 중 | 9 |
 | UC-21 | 장소 설정 이력 | `getPlaceHistory` | place | 조회 | 관리자 | REQ-09, REQ-11 | BR-08, BR-40 | 하 | 9 |
 | UC-22 | 초기 계정 추가 | `addInitialMembers` | bootstrap | 내부 | 시작할 때 | REQ-01, REQ-14 | BR-01 | 상 | 2 |
@@ -43,7 +43,8 @@
 | UC-24 | 승인 대기 만료 정리 | `expirePending` | booking | 내부 | 1분마다 | REQ-08, REQ-12 | BR-27, BR-40 | 중 | 6 |
 
 - 시간대를 지정한 검색은 예약 현황이 필요해 booking이 맡는다(UC-13). place는 booking을 참조할 수 없다.
-- 장소 일정(UC-14)은 승인 대기와 확정을 보여준다. 관리자에게는 거절, 취소, 만료된 예약도 함께 보여준다. 관리자가 끝난 타인 예약과 그 이력(UC-17)을 찾는 경로다.
+- 관리자는 거절, 취소, 만료된 타인 예약과 그 이력(UC-17)을 장소 일정(UC-14)의 별도 조건으로 찾는다(BR-44).
+- 예약 상세(UC-16)는 버전 불일치로 실패한 뒤 그 예약의 최신 내용과 버전을 다시 가져올 때 쓴다(BR-42, BR-43).
 - 점검 영향 예약(UC-19)은 그 장소의 끝나지 않은 승인 대기와 확정 전체다. 점검 중이 아니어도 조회할 수 있다.
 - 다음은 따로 유스케이스로 두지 않는다.
   - 이용 중과 종료: 저장하지 않고 계산한다(BR-39).
@@ -84,8 +85,8 @@
 
 ### 기준
 
-- **403과 404:** 있는 예약이나 장소에 권한이 없으면 403, 없는 ID면 404다. 숨겨야 하는 타인 예약도 403이며, 응답에 예약의 상태나 내용을 넣지 않는다(BR-04).
-- **400과 422:** 형식이 틀렸거나 필수값이 비었으면 400, 형식은 맞지만 규칙을 어긴 값이면 422다.
+- **403과 404:** 있는 예약이나 장소에 권한이 없으면 403, 없는 ID면 404다. 타인 예약도 404로 숨기지 않고 403으로 응답한다. 이유와 응답에 넣지 않을 내용은 BR-43에 있다.
+- **400과 422:** 형식이 틀렸거나 필수값이 비었으면 400, 형식은 맞지만 규칙을 어긴 값이면 422다. 조회 한도(일정 기간, 페이지 크기)를 넘은 요청은 400이다.
 - **확인 순서:** 여러 이유로 실패하면 먼저 걸린 것 하나로 응답한다.
   CSRF → 로그인 → 입력 형식 → 관리자 역할 → 대상 존재 → 본인 여부 → 버전 → 상태 → 그 밖의 규칙 → 재승인 안내
 
@@ -93,12 +94,13 @@
 
 | 코드 | HTTP | 발생 조건 | BR |
 |---|---|---|---|
-| `INVALID_REQUEST` | 400 | 형식 오류, 필수값 누락. 빈 제목·목적·사유와 빠진 `expectedVersion` 포함 | BR-23, BR-26, BR-36, BR-42 |
+| `INVALID_REQUEST` | 400 | 형식 오류, 필수값 누락. 빈 제목·목적·사유, 빠진 `expectedVersion`, 시작일과 종료일 중 하나만 보낸 일정 조회 포함 | BR-23, BR-26, BR-36, BR-42, BR-44 |
+| `QUERY_LIMIT_EXCEEDED` | 400 | 장소 일정의 기간이나 한 페이지의 건수가 최대를 넘음 | BR-44, BR-46 |
 | `UNAUTHENTICATED` | 401 | 로그인하지 않음 | BR-01 |
 | `LOGIN_FAILED` | 401 | 로그인 ID나 비밀번호가 틀림 | BR-01 |
 | `CSRF_TOKEN_INVALID` | 403 | CSRF 토큰이 없거나 틀림 | - |
-| `ADMIN_REQUIRED` | 403 | 구성원이 관리자 기능을 요청 | BR-08, BR-24, BR-26, BR-28, BR-36, BR-37, BR-40 |
-| `NOT_BOOKER` | 403 | 예약자만 할 수 있는 일을 타인이 요청. 구성원의 타인 예약 상세와 이력 조회 포함 | BR-03, BR-04, BR-29, BR-34, BR-35, BR-40 |
+| `ADMIN_REQUIRED` | 403 | 구성원이 관리자 기능을 요청. 장소 일정의 관리자 전용 조건 포함 | BR-08, BR-24, BR-26, BR-28, BR-36, BR-37, BR-40, BR-44 |
+| `NOT_BOOKER` | 403 | 예약자만 할 수 있는 일을 타인이 요청. 구성원의 타인 예약 상세와 이력 조회 포함 | BR-03, BR-04, BR-29, BR-34, BR-35, BR-40, BR-43 |
 | `OWN_BOOKING_NOT_ALLOWED` | 403 | 관리자가 본인 예약을 승인, 거절, 관리자 취소, 조기 종료 | BR-24, BR-26, BR-36 |
 | `BOOKING_NOT_FOUND` | 404 | 없는 예약 ID | - |
 | `PLACE_NOT_FOUND` | 404 | 없는 장소 ID | - |
@@ -117,7 +119,7 @@
 | `PLACE_IN_MAINTENANCE` | 422 | 점검 중이라 할 수 없는 신청, 승인, 변경 | BR-25, BR-37, BR-38 |
 | `END_TIME_UNCHANGED` | 422 | 조기 반납이나 조기 종료를 해도 종료 시각이 같음 | BR-35, BR-36 |
 | `INVALID_PLACE_SETTINGS` | 422 | 장소 설정값이 검증 기준을 어김 | BR-07, BR-08 |
-| `INVALID_SEARCH_PERIOD` | 422 | 검색 시간대의 종료가 시작보다 빠름 | BR-05 |
+| `INVALID_SEARCH_PERIOD` | 422 | 검색 시간대나 일정 기간의 종료가 시작보다 빠름 | BR-05, BR-44 |
 | `TEMPORARILY_UNAVAILABLE` | 503 | 교착이나 잠금 대기 초과 | BR-41 |
 
 ## 4. 구현 순서

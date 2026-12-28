@@ -1,0 +1,335 @@
+# 백엔드 아키텍처
+
+구현할 구조와 흐름을 설명한다. 규칙은 [DOMAIN_RULES.md](../../docs/DOMAIN_RULES.md), 결정 이유는 [ADR](../../docs/adr/), 검증 방법은 [TEST_PLAN.md](TEST_PLAN.md)에 있다. 이름은 [용어집](../../docs/DOMAIN_RULES.md#용어집)을 따른다.
+
+## 1. 구성도
+
+```mermaid
+flowchart LR
+  browser[브라우저] -->|HTTP, 한 주소| web[web<br/>화면 제공, /api 전달]
+  web -->|/api| api[api<br/>Spring Boot]
+  api --> db[(db<br/>PostgreSQL)]
+  init[secrets-init<br/>한 번 실행하고 종료] -.비밀값 생성.-> secrets[(secrets 볼륨)]
+  secrets -.읽기 전용.-> api
+  secrets -.읽기 전용.-> db
+  json[장소 JSON] -.시작할 때 읽음.-> api
+```
+
+- 시작 순서: `secrets-init` 완료 → `db` 준비 → `api` 준비 → `web`
+- api는 Flyway → 초기 계정 추가 → 장소 JSON 불러오기(BR-06, BR-07)를 마쳐야 준비 상태가 된다. 하나라도 실패하면 종료한다.
+- 호스트에는 web 포트만 `127.0.0.1`로 연다.
+- 관련 결정: [ADR 0005](../../docs/adr/0005_AUTHENTICATION.md), [ADR 0006](../../docs/adr/0006_SECRETS_AND_ACCOUNTS.md)
+
+## 2. 모듈과 패키지
+
+```mermaid
+flowchart TD
+  bootstrap --> booking & place & member
+  booking --> place & member
+  place --> member
+  booking & place & member & bootstrap --> common
+```
+
+| 모듈 | 역할 |
+|---|---|
+| `bootstrap` | 실행 클래스, 보안 설정, 공통 오류 처리, Flyway, `Clock`, 초기 계정. 통합·동시성·아키텍처 테스트 |
+| `booking` | 예약 규칙, 예약 이력, 예약이 필요한 조회(빈 장소 검색, 장소 일정, 점검 영향 예약) |
+| `place` | 장소 설정과 점검 상태, 장소 이력, JSON 불러오기, 시간대 없는 장소 탐색 |
+| `member` | 계정과 역할, 예약자 행 잠금 |
+| `common` | 규칙 위반을 나타내는 오류 기반 타입 `DomainException`과 분류 `ErrorKind` |
+
+`build.gradle.kts`는 루트와 다섯 모듈에만 둔다. Spring Boot 플러그인과 실행 파일 생성은 `bootstrap`에만 적용한다. 패키지는 다음과 같고, 쓸 클래스가 없는 계층은 만들지 않는다.
+
+```text
+kayak.booking
+├── domain                      # Booking, BookingPeriod, 예약 규칙
+├── application                 # 서비스와 트랜잭션
+│   └── port/out                # 저장소, 조회 전용 포트
+└── adapter
+    ├── in/web                  # 컨트롤러, 요청·응답 DTO
+    ├── in/scheduler            # 만료 정리
+    └── out/persistence         # JPA 엔티티, 저장소와 조회 구현
+kayak.place
+├── domain                      # Place, OperatingHours, BookingTerms
+├── application (port/out)
+└── adapter
+    ├── in/web
+    ├── in/startup              # 장소 JSON 불러오기
+    └── out/persistence
+```
+
+- 의존 방향은 `adapter → application → domain`이다. 컨트롤러는 application 서비스를 직접 호출한다.
+- `port/out`은 DB처럼 외부와 만나는 경계에만 만든다. 다른 모듈의 application을 호출할 때는 만들지 않는다.
+- 다른 애그리거트의 domain에서는 다음만 참조한다.
+
+| 제공 | 타입 | 용도 |
+|---|---|---|
+| member | `MemberId`, `Role`, `Actor`(ID와 역할) | 예약자와 처리자 |
+| place | `PlaceId`, `BookingTerms`, `OperatingHours` | 예약 판단에 필요한 장소 설정 |
+
+`Actor`는 bootstrap이 로그인 정보에서 만들어 컨트롤러 인자로 넣는다. booking과 place는 Spring Security를 참조하지 않는다.
+
+관련 결정: [ADR 0002](../../docs/adr/0002_MODULE_STRUCTURE.md), [ADR 0008](../../docs/adr/0008_DOMAIN_ENTITY_SEPARATION.md)
+
+## 3. 애그리거트
+
+세 애그리거트는 하나의 바운디드 컨텍스트에 속하며 서로 ID로만 참조한다.
+
+### 애그리거트 하나로 지키는 규칙
+
+| 애그리거트 | 지키는 것 | 규칙 |
+|---|---|---|
+| `Booking` | 권한과 본인 여부 | BR-02, BR-03, BR-24, BR-26, BR-29, BR-34~36 |
+| | 시간, 길이, 인원(장소 설정은 `BookingTerms`로 받음) | BR-11, BR-13~19, BR-22 |
+| | 상태 전이와 점검 중 제한 | BR-23, BR-25, BR-27, BR-30~33, BR-37~39 |
+| `Place` | 설정값 검증과 변경 | BR-07, BR-08 |
+| `Member` | 역할은 두 가지이며 바꾸지 않음 | BR-01 |
+
+### 애그리거트 하나로 지킬 수 없는 규칙
+
+| 규칙 | 이유 | 보장하는 위치 |
+|---|---|---|
+| BR-12 같은 장소의 겹침 | 다른 예약을 봐야 함 | 장소 행 잠금 + `ex_booking_place` |
+| BR-20 연속 예약 합산 | 같은 사람의 앞뒤 예약을 봐야 함 | 장소 행 잠금 안에서 조회한 뒤 도메인이 합산 |
+| BR-21 한 사람의 동시 예약 | 다른 장소의 예약을 봐야 함 | 예약자 행 잠금 + `ex_booking_booker` |
+| BR-27 만료가 다른 예약을 막지 않음 | 저장된 상태가 늦게 바뀜 | 저장 직전 만료 ([ADR 0004](../../docs/adr/0004_PENDING_EXPIRATION.md)) |
+| BR-37 점검과 신청·승인의 순서 | 장소와 예약을 함께 봐야 함 | 장소 행 잠금 |
+| BR-09 설정 변경은 소급하지 않음 | 두 애그리거트에 걸침 | 장소 변경은 예약을 수정하지 않음 |
+| BR-06 없는 장소만 추가 | 전체 장소를 봐야 함 | place application + 기본 키 |
+| BR-41 동시 요청 | 여러 요청에 걸침 | 6장의 잠금 순서 |
+
+### 기능별로 필요한 다른 애그리거트
+
+| 기능 | 수정 | 잠그고 읽음 | 조회 쿼리로 읽음 |
+|---|---|---|---|
+| 신청, 변경 | Booking | Member(예약자), Place | - |
+| 승인 | Booking | Place | - |
+| 거절, 취소, 조기 반납, 조기 종료 | Booking | - | - |
+| 장소 설정 변경 | Place | - | - |
+| 장소 탐색(시간대 없음, BR-05) | - | - | Place |
+| 빈 장소 검색(BR-05), 장소 일정(BR-04), 점검 영향 예약(BR-37) | - | - | Booking, Place, Member(이름) |
+| 내 예약(BR-40), 승인 대기 목록(BR-28) | - | - | Booking, Place, Member(이름) |
+
+예약을 하나만 수정한다는 원칙의 예외는 신청·변경할 때의 만료 저장뿐이다(ADR 0004). 조회의 조인은 [ADR 0009](../../docs/adr/0009_CROSS_AGGREGATE_QUERY.md)를 따른다.
+
+## 4. ERD
+
+```mermaid
+erDiagram
+  member ||--o{ booking : "예약자"
+  place ||--o{ booking : ""
+  booking ||--o{ booking_history : ""
+  place ||--o{ place_history : ""
+  member |o--o{ booking_history : "처리자"
+  member ||--o{ place_history : "변경자"
+
+  member {
+    bigint id PK
+    text login_id UK
+    text name
+    text password_hash
+    text role "MEMBER, ADMIN"
+  }
+  place {
+    text id PK "RM-101"
+    text name
+    text building
+    int floor
+    int capacity "1 이상"
+    text_array amenities
+    int open_minute "NULL 가능"
+    int close_minute "NULL 가능"
+    int max_booking_minutes "NULL 또는 30 이상"
+    boolean requires_approval
+    text status "ACTIVE, MAINTENANCE"
+    text note "NULL 가능"
+    bigint version
+  }
+  booking {
+    bigint id PK
+    text place_id FK
+    bigint booker_id FK
+    timestamptz start_at
+    timestamptz end_at
+    text title
+    text purpose
+    int attendee_count "1 이상"
+    text status
+    timestamptz created_at
+    bigint version
+  }
+  booking_history {
+    bigint id PK
+    bigint booking_id FK
+    bigint actor_id FK "NULL이면 시스템"
+    text action
+    text reason "NULL 가능"
+    jsonb before
+    jsonb after
+    timestamptz occurred_at
+  }
+  place_history {
+    bigint id PK
+    text place_id FK
+    bigint actor_id FK
+    jsonb before
+    jsonb after
+    timestamptz occurred_at
+  }
+```
+
+ERD에 나타나지 않는 제약은 다음과 같다. 범위는 종료를 포함하지 않는 `[)`이고 `btree_gist` 확장이 필요하다.
+
+```sql
+CONSTRAINT ex_booking_place EXCLUDE USING gist
+  (place_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&) WHERE (status IN ('PENDING', 'CONFIRMED')),
+CONSTRAINT ex_booking_booker EXCLUDE USING gist
+  (booker_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&) WHERE (status IN ('PENDING', 'CONFIRMED')),
+CHECK (start_at < end_at)
+```
+
+- 운영시간의 제약과 24:00, `NULL`의 저장 방식은 [ADR 0007](../../docs/adr/0007_TIME_STORAGE.md)에 있다.
+- 상태와 역할은 `text`와 `CHECK`로 저장한다. 이용 중과 종료는 저장하지 않고 계산한다(BR-39).
+- 예약 ID는 시퀀스로 만든다. 만료 정리와 승인 대기 목록을 위해 `(status, start_at)` 인덱스를 둔다.
+
+## 5. 예약 흐름
+
+### 신청
+
+```mermaid
+sequenceDiagram
+  participant C as 컨트롤러
+  participant S as BookingService
+  participant M as MemberService
+  participant P as PlaceService
+  participant D as DB
+  C->>S: 신청(Actor, 내용)
+  Note over S,D: 트랜잭션 시작
+  S->>M: lockForBooking(예약자)
+  S->>P: lockForBooking(장소)
+  P-->>S: BookingTerms
+  S->>D: 겹치는 PENDING을 ID순으로 잠금
+  S->>S: 현재 시각을 한 번 읽음
+  S->>D: 시작 시각이 지난 PENDING을 만료로 저장하고 flush
+  S->>D: 겹치거나 이어진 예약 조회
+  S->>S: 도메인 규칙 검사, 상태 결정(BR-23)
+  S->>D: 예약 저장하고 flush
+  Note over S,D: 커밋
+  S-->>C: 예약과 버전
+```
+
+### 변경
+
+1. 예약의 예약자 ID, 장소 ID, 버전만 읽는다. 엔티티는 읽지 않는다.
+2. 예약자 → 변경 후 장소를 잠근다.
+3. 변경할 예약과 새 시간대에 겹치는 `PENDING`을 한 쿼리에서 ID순으로 잠그고, 현재 시각을 읽는다.
+4. 본인인지, 바꿀 수 있는 상태인지(BR-29), `expectedVersion`이 같은지(BR-42) 확인한다. 1번과 장소나 버전이 달라졌으면 불일치로 거절한다.
+5. 값이 모두 같으면 저장하지 않고 성공으로 응답한다(BR-33).
+6. 점검 중 제한(BR-38)을 확인하고, 바꾼 항목에 따라 다시 검사한다(BR-32).
+7. 확정이 승인 대기로 바뀌는데 안내를 확인하지 않은 요청이면 거절한다(BR-31).
+8. 만료를 저장하고 `flush`한 뒤, 예약과 이력을 저장한다.
+
+### 승인
+
+1. 예약의 장소 ID와 버전만 읽는다.
+2. 장소 → 예약 순서로 잠그고 현재 시각을 읽는다. 예약자는 잠그지 않는다.
+3. 1번과 장소나 버전이 달라졌거나 `expectedVersion`과 다르면 불일치로 거절한다.
+4. 본인 예약이 아닌지(BR-24), 점검 중이 아닌지, 시작 전의 승인 대기인지(BR-25, BR-27) 확인한다.
+5. 확정과 이력을 저장한다.
+
+## 6. 트랜잭션과 잠금
+
+- 트랜잭션은 application 서비스의 메서드 하나다. 격리 수준은 `READ COMMITTED`로 명시하고 OSIV는 끈다.
+- 잠금은 항상 아래 표의 왼쪽에서 오른쪽 순서로 얻는다. 현재 시각은 마지막 잠금 뒤에 한 번만 읽는다(BR-10).
+
+| 작업 | 1. 예약자 | 2. 장소 | 3. 예약(ID순) |
+|---|---|---|---|
+| 신청 | ○ | ○ | 겹치는 `PENDING` |
+| 변경 | ○ | 변경 후 장소 | 대상 예약 + 겹치는 `PENDING` |
+| 승인 | - | ○ | 대상 예약 |
+| 거절, 취소, 조기 반납, 조기 종료 | - | - | 대상 예약 |
+| 만료 정리 | - | - | 시작 시각이 지난 `PENDING` (`SKIP LOCKED`) |
+| 장소 설정 변경 | - | ○ | - |
+
+- 겹치는 `PENDING`은 같은 장소이거나 예약자가 같은 예약이다. 시작 시각이 지났는지는 잠근 뒤에 판단한다.
+- 잠금은 JPA의 `PESSIMISTIC_WRITE`로 건다. Hibernate 7.4.1은 PostgreSQL에서 `for no key update of`를 만들었고, 관리 버전인 7.4.18은 INF-02로 확인한다. `SKIP LOCKED`도 같은 잠금 강도로 쓴다.
+- 잠그는 메서드는 `lockForBooking`처럼 이름에 의도를 드러낸다. 잠그지 않는 조회와 이름을 섞지 않는다.
+
+관련 결정: [ADR 0003](../../docs/adr/0003_BOOKING_CONCURRENCY.md), [ADR 0004](../../docs/adr/0004_PENDING_EXPIRATION.md)
+
+## 7. 화면과 현재 내용의 일치 확인
+
+| 기능 | `expectedVersion` | 비교 대상 |
+|---|---|---|
+| 예약 변경 | 필수 | 예약 |
+| 승인, 거절 | 필수 | 예약 |
+| 관리자 취소, 조기 종료 | 필수 | 예약 |
+| 장소 설정 변경 | 필수 | 장소 |
+| 신청, 본인 취소, 조기 반납 | 받지 않음(BR-42) | - |
+
+- 요청 본문으로 받고 빠지면 400, 다르면 409다. 조회 응답에는 요청할 수 있는 사람에게만 `version`을 넣는다. 타인의 예약을 보는 구성원에게는 넣지 않는다(BR-04).
+- 재승인 안내 확인은 별도 값(`reapprovalConfirmed`)으로 받는다. 버전은 같아도 장소 설정이 바뀔 수 있기 때문이다(BR-31).
+
+## 8. 인증과 인가
+
+| 확인 | 위치 |
+|---|---|
+| 로그인 여부, CSRF | bootstrap의 Spring Security. 로그인과 상태 확인을 뺀 모든 경로 |
+| 역할(관리자 기능) | application 서비스의 시작 부분. URL 규칙에만 의존하지 않음 |
+| 본인 여부, 본인 예약 승인 금지 | booking 도메인. `Actor`로 판단 |
+| 타인 예약의 공개 범위(BR-04) | booking 조회. 구성원용 결과 타입에는 제목, 목적, 인원, 상태 항목이 없음 |
+
+관리자가 본인 예약을 끝낼 때는 예약자 기능(취소, 조기 반납)을 쓴다. 관리자용 취소와 조기 종료는 타인 예약만 받는다(BR-36).
+
+## 9. 이력과 오류 응답
+
+- 이력(BR-08, BR-40)은 변경과 같은 트랜잭션에 저장한다. 저장 방식은 [ADR 0010](../../docs/adr/0010_HISTORY_STORAGE.md)에 있다.
+- 오류는 RFC 9457 `ProblemDetail`로 응답하고, 화면이 구분할 수 있게 `code`를 넣는다. 예상하지 못한 오류의 내부 내용은 응답에 넣지 않는다.
+
+| 상태 | 쓰는 경우 |
+|---|---|
+| 400 | 형식 오류, 필수값 누락, 시간대 없는 시각 |
+| 401, 403 | 로그인하지 않음, CSRF 토큰 없음, 권한 없음 |
+| 404 | 예약이나 장소가 없음 |
+| 409 | 겹침(BR-12), 동시 예약(BR-21), 버전 불일치(BR-42), 허용하지 않는 상태 전이, 재승인 안내 미확인(BR-31) |
+| 422 | 시간, 기간, 길이, 합산, 정원, 점검 등 그 밖의 예약 규칙 위반 |
+| 503 | 교착, 잠금 대기 초과 |
+
+- 저장 어댑터는 저장할 때마다 `flush`한다. 사전 검사를 통과한 뒤 EXCLUDE 제약을 위반하면 제약 이름으로 겹침과 동시 예약을 구분해 409로 바꾸고, 잠금 절차에 빈틈이 있다는 뜻이므로 경고 로그를 남긴다.
+- 겹침 응답에는 상대 예약의 상태나 내용을 넣지 않는다(BR-04).
+- 변경이 여러 이유로 실패하면 규칙 위반을 먼저 알리고, 저장할 수 있을 때만 재승인 안내를 요구한다. 안내를 확인하고도 실패하는 일을 줄인다.
+- 503은 자동으로 재시도하지 않는다. 교착은 오류 로그로 남긴다.
+- API 명세는 코드에서 OpenAPI로 생성한다.
+
+## 10. 라이브러리 버전
+
+2026-12-29에 확인했다. 선택 이유는 [ADR 0001](../../docs/adr/0001_STACK_SELECTION.md)에 있다.
+
+| 구분 | 버전 | 확인한 지원 범위 | 출처 |
+|---|---|---|---|
+| Spring Boot | 4.2.1 | Java 17~27, Kotlin 2.2 이상, Gradle 8.14 이상과 9.x | [요구 사항](https://docs.spring.io/spring-boot/system-requirements.html), [Kotlin](https://docs.spring.io/spring-boot/reference/features/kotlin.html) |
+| Kotlin | 2.4.21 | Boot 관리 버전 | [Boot 4.2.1 BOM](https://repo1.maven.org/maven2/org/springframework/boot/spring-boot-dependencies/4.2.1/spring-boot-dependencies-4.2.1.pom) |
+| Gradle | 9.7.0 | Kotlin 2.4.20~2.4.21은 7.6.3~9.7.0 | [Kotlin Gradle 플러그인](https://kotlinlang.org/docs/gradle-configure-project.html) |
+| `kotlin-jpa` | 2.4.21 | 2.3.20부터 all-open 자동 적용 | [Kotlin 2.3.20](https://kotlinlang.org/docs/whatsnew2320.html) |
+| Spring Framework / Security | 7.1.1 / 7.2.1 | Boot 관리 버전 | Boot 4.2.1 BOM |
+| Hibernate | 7.4.18.Final | Boot 관리 버전 | Boot 4.2.1 BOM |
+| Jackson | 3.1.9 | Boot 관리 버전 | Boot 4.2.1 BOM |
+| PostgreSQL | 18.7 | Flyway 검증 버전 9.2, 18 | [Docker 이미지](https://hub.docker.com/_/postgres), [Flyway](https://documentation.red-gate.com/fd/postgresql-database-277579325.html) |
+| PostgreSQL JDBC | 42.7.15 | Boot 관리 버전 | Boot 4.2.1 BOM |
+| Flyway | 12.11.0 | `flyway-database-postgresql` 모듈 필요 | Boot 4.2.1 BOM, Flyway 문서 |
+| Testcontainers | 2.0.5 | Boot 관리 버전 | Boot 4.2.1 BOM |
+| JUnit | 6.1.3 | Boot 관리 버전 | Boot 4.2.1 BOM |
+| ArchUnit | 1.5.1 | JDK 25는 1.4.1부터, JUnit 6용 `archunit-junit6`는 1.5.0부터 | [1.4.1](https://github.com/TNG/ArchUnit/releases/tag/v1.4.1), [1.5.0](https://github.com/TNG/ArchUnit/releases/tag/v1.5.0) |
+| springdoc-openapi | 3.3.1 | Boot 4.2.x는 3.2.1~3.3.x | [springdoc](https://springdoc.org/) |
+
+ArchUnit 문서에는 Kotlin 지원이 따로 적혀 있지 않다. Kotlin 클래스를 검사할 수 있는지는 일부러 위반하는 확인으로 검증한다([TEST_PLAN.md](TEST_PLAN.md#아키텍처-검사)).
+
+## 11. 알려진 한계
+
+규칙의 한계는 [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#알려진-한계)에 있다. 여기에는 구현 방식에서 생기는 한계만 적는다.
+
+- api는 한 대로 실행한다고 가정한다. 여러 대면 세션 저장소를 바꾸고 서버 사이의 시계 차이를 다뤄야 한다. 예약의 잠금과 제약은 DB에 있어 그대로 유효하다.
+- 만료 이력은 시작 시각보다 늦게, 보통 1분 안에 저장된다.
+- 같은 장소의 신청은 차례로 처리되므로 한 장소에 요청이 몰리면 대기가 늘고, 3초를 넘으면 503이다.
+- 재시작하면 로그아웃되고, 초기 계정은 비밀번호를 함께 쓴다(ADR 0005, ADR 0006).
+- domain의 외부 기술 참조는 컴파일이 아니라 테스트에서 드러난다(ADR 0002).

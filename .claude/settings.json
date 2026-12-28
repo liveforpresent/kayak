@@ -6,15 +6,29 @@
       "Read(**/.env.local)",
       "PowerShell(Get-Content *.env)",
       "PowerShell(Get-Content *.env.local)",
-      "Bash(git push *)",
-      "Bash(git -C * push *)",
-      "PowerShell(git push *)",
-      "PowerShell(git -C * push *)",
       "Bash(git commit *--no-verify*)",
       "PowerShell(git commit *--no-verify*)"
+    ],
+    "ask": [
+      "Bash(gh pr merge *)",
+      "PowerShell(gh pr merge *)"
     ]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-git.mjs"],
+            "timeout": 15,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [

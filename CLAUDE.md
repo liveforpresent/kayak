@@ -16,7 +16,7 @@
 - `../private/`의 원문을 수정하지 않는다. 원문을 저장소에 넣거나 문서와 커밋 메시지에 인용하지 않는다.
 - `.env`를 읽거나 커밋하지 않는다. 필요한 변수는 값 없이 `.env.example`에 적는다.
 - 비밀번호, API 키, 토큰을 코드, 문서, 커밋 메시지에 쓰지 않는다.
-- `git push`를 하지 않는다. push는 사용자가 직접 한다.
+- main에 직접 push하거나 강제 push하지 않는다.
 - 훅을 끄거나 우회하지 않는다. `secret-scan:allow` 주석은 사용자가 승인한 값에만 단다.
 - `../ai-log/PROMPTS.md`의 기존 기록을 고치거나 지우지 않는다.
 
@@ -33,24 +33,25 @@
 - type은 feat, fix, refactor, test, docs, chore 중에서 고른다.
 - 이유가 제목에 드러나지 않으면 본문에 적는다.
 
+## 브랜치, PR, 머지
+
+- 작업은 `<type>/<영문-요약>` 브랜치에서 하고 PR로 main에 합친다. 예: `feat/booking-create`
+- 머지는 사용자가 요청할 때만 한다. CI 결과와 충돌을 확인하고, CI가 없거나 문제가 있으면 먼저 알린다.
+- 머지는 `gh pr merge --merge --delete-branch`로 한다. 스쿼시와 리베이스는 금지한다. 끝나면 로컬 main을 최신으로 맞추고 브랜치 정리를 확인한다.
+
 ## 에이전트와 스킬
 
 - 규칙 하나를 구현할 때: `implement-rule` 스킬에 BR 번호를 전달한다.
-- 기능 하나가 끝났을 때: `rule-reviewer`에 변경 파일과 BR 번호를 전달한다.
+- 기능 하나가 끝났을 때: `finish-feature` 스킬로 테스트, `rule-reviewer` 검토, PR 생성까지 진행한다.
 - 규칙을 바꿨거나 테스트를 설계할 때: `test-adversary`로 반례를 찾는다.
 
 ## 문서 위치
 
-- 공통 문서: `docs/`
-- 설계 결정 기록(ADR): `docs/adr/`, 파일명 예: `0001_BOOKING_CONCURRENCY.md`
+- 공통 문서: `docs/`, 설계 결정 기록(ADR): `docs/adr/` (파일명 예: `0001_BOOKING_CONCURRENCY.md`)
 - 백엔드 문서: `api/docs/`
 - 영역별 지침: `api/CLAUDE.md`, `web/CLAUDE.md`
 - 문서는 필요할 때 만든다. 빈 문서를 미리 만들지 않는다.
-
-## 파일명 규칙
-
-- md 파일명은 대문자로 쓰고 단어는 `_`로 구분한다.
-- 예외: `.claude/agents/`의 파일명은 소문자와 `-`를 쓴다.
+- md 파일명은 대문자로 쓰고 단어는 `_`로 구분한다. 예외: `.claude/agents/`는 소문자와 `-`를 쓴다.
 
 ## 작업 환경
 

@@ -263,6 +263,15 @@ val domainDoesNotDependOnClock: ArchRule =
             describe("java.time.Clock이나 kotlin.time.Clock이다") { it.name == "java.time.Clock" || it.isKotlinClock() },
         )
 
+val controllersUseOnlyUseCases: ArchRule =
+    classes().that(
+        describe("컨트롤러이거나 그 안에 있다") { type -> type.outermost().isAnnotatedWith(REST_CONTROLLER) },
+    ).should(
+        notDependOn("유스케이스와 그 입출력이 아닌 application 클래스") { _, target ->
+            target.isIn(APPLICATION) && !target.outermost().simpleName.endsWithAny(USE_CASE_DATA_SUFFIXES + "UseCase")
+        },
+    )
+
 private val SETTER = Regex("set[^a-z].*")
 
 private fun JavaClass.isIn(packageIdentifier: String): Boolean = resideInAPackage(packageIdentifier).test(this)

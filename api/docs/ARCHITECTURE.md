@@ -208,8 +208,8 @@ CHECK (end_at <= original_end_at)
 sequenceDiagram
   participant C as 컨트롤러
   participant S as CreateBookingUseCase
-  participant M as MemberService
-  participant P as PlaceService
+  participant M as MemberLockService
+  participant P as PlaceLockService
   participant D as DB
   C->>S: 신청(Actor, 내용)
   Note over S,D: 트랜잭션 시작
@@ -335,7 +335,7 @@ sequenceDiagram
 | nginx | 1.30.9 | 안정 버전(stable)의 `alpine` 이미지 | [Docker 이미지](https://hub.docker.com/_/nginx) |
 | springdoc-openapi | 3.3.1 | Boot 4.2.x는 3.2.1~3.3.x | [springdoc](https://springdoc.org/) |
 
-ArchUnit 문서에는 Kotlin 지원이 따로 적혀 있지 않다. JDK 25와 Kotlin 2.4.21로 컴파일한 코드로 규칙 23개를 일부러 위반해 모두 실패하는 것을 확인했다([TEST_PLAN.md](TEST_PLAN.md#아키텍처-검사)).
+ArchUnit 문서에는 Kotlin 지원이 따로 적혀 있지 않다. JDK 25와 Kotlin 2.4.21로 컴파일한 코드로 규칙 24개를 일부러 위반해 모두 실패하는 것을 확인했다([TEST_PLAN.md](TEST_PLAN.md#아키텍처-검사)).
 
 ## 11. 알려진 한계
 

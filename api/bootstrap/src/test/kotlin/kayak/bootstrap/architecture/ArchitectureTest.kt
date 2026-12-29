@@ -10,11 +10,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 
 /**
  * 아직 검사할 클래스가 없는 규칙. 해당 패키지에 첫 클래스가 생기면 테스트가 실패하므로 여기서 번호를 지운다.
- * 새 번호를 추가하지 않는다.
+ * 새 규칙을 만들었는데 대상이 없을 때만 번호를 추가한다.
  */
-private val RULES_WITHOUT_TARGET = setOf(
-    "ARCH-14", "ARCH-16", "ARCH-17", "ARCH-19", "ARCH-20",
-)
+private val RULES_WITHOUT_TARGET = emptySet<String>()
 
 /** 아직 클래스가 없는 모듈. 첫 클래스가 생기면 지운다. */
 private val MODULES_WITHOUT_CLASS = setOf("booking", "place")
@@ -121,6 +119,10 @@ class ArchitectureTest {
     @ArchTest
     fun `ARCH-23 domain은 Clock을 참조하지 않는다`(classes: JavaClasses) =
         verify("ARCH-23", domainDoesNotDependOnClock, classes)
+
+    @ArchTest
+    fun `ARCH-24 컨트롤러는 application에서 유스케이스와 그 입출력만 참조한다`(classes: JavaClasses) =
+        verify("ARCH-24", controllersUseOnlyUseCases, classes)
 
     private fun verify(id: String, rule: ArchRule, classes: JavaClasses) {
         if (id !in RULES_WITHOUT_TARGET) {

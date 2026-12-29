@@ -1,7 +1,7 @@
 package kayak.booking.adapter.web.dto
 
 import kayak.booking.adapter.web.inKorea
-import kayak.booking.application.CreateBookingResult
+import kayak.booking.application.dto.CreateBookingResult
 import kayak.booking.domain.BookingDisplayStatus
 import java.time.OffsetDateTime
 

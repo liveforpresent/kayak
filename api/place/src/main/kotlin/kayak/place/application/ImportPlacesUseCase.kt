@@ -1,8 +1,10 @@
 package kayak.place.application
 
 import kayak.common.DomainException
-import kayak.place.application.ImportPlacesCommand.PlaceData
-import kayak.place.application.ImportPlacesResult.Rejection
+import kayak.place.application.dto.ImportPlacesCommand
+import kayak.place.application.dto.ImportPlacesCommand.PlaceData
+import kayak.place.application.dto.ImportPlacesResult
+import kayak.place.application.dto.ImportPlacesResult.Rejection
 import kayak.place.application.port.PlaceRepository
 import kayak.place.domain.OperatingHours
 import kayak.place.domain.Place

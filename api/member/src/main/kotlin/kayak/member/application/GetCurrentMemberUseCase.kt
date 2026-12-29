@@ -1,5 +1,6 @@
 package kayak.member.application
 
+import kayak.member.application.dto.GetCurrentMemberResult
 import kayak.member.application.port.MemberRepository
 import kayak.member.domain.Actor
 import org.springframework.stereotype.Service

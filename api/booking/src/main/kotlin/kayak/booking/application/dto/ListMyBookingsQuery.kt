@@ -1,4 +1,4 @@
-package kayak.booking.application
+package kayak.booking.application.dto
 
 import kayak.booking.domain.BookingListPeriod
 import kayak.member.domain.MemberId

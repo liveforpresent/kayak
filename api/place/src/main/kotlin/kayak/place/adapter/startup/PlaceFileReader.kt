@@ -1,7 +1,7 @@
 package kayak.place.adapter.startup
 
-import kayak.place.application.ImportPlacesCommand.OperatingHoursData
-import kayak.place.application.ImportPlacesCommand.PlaceData
+import kayak.place.application.dto.ImportPlacesCommand.OperatingHoursData
+import kayak.place.application.dto.ImportPlacesCommand.PlaceData
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper

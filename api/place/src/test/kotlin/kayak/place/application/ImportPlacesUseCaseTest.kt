@@ -1,8 +1,10 @@
 package kayak.place.application
 
 import kayak.place.FakePlaceRepository
-import kayak.place.application.ImportPlacesCommand.OperatingHoursData
-import kayak.place.application.ImportPlacesCommand.PlaceData
+import kayak.place.application.dto.ImportPlacesCommand
+import kayak.place.application.dto.ImportPlacesCommand.OperatingHoursData
+import kayak.place.application.dto.ImportPlacesCommand.PlaceData
+import kayak.place.application.dto.ImportPlacesResult
 import kayak.place.domain.OperatingHours
 import kayak.place.domain.PlaceId
 import org.junit.jupiter.api.Assertions.assertEquals

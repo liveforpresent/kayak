@@ -1,8 +1,8 @@
 package kayak.member.adapter.startup
 
-import kayak.member.application.AddInitialMembersCommand
-import kayak.member.application.AddInitialMembersCommand.InitialMember
 import kayak.member.application.AddInitialMembersUseCase
+import kayak.member.application.dto.AddInitialMembersCommand
+import kayak.member.application.dto.AddInitialMembersCommand.InitialMember
 import kayak.member.domain.Role
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.beans.factory.annotation.Value

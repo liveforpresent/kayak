@@ -7,7 +7,15 @@ ARCH 번호가 있는 규칙은 [ArchUnit으로 검사](TEST_PLAN.md#아키텍�
 ## 1. 패키지
 
 - adapter는 방향이 아니라 기술 이름으로 나눈다. 예: `adapter/web`, `adapter/persistence`. `in`은 Kotlin 예약어라 패키지 이름에 쓰면 매번 백틱이 필요하다.
-- 포트는 `application/port`에 둔다. 나가는 방향만 있으므로 `in`과 `out`으로 나누지 않는다.
+- application은 다음과 같이 나눈다. 루트를 열면 기능 목록이 바로 보이고, 입력과 출력을 두는 방식이 `adapter/web/dto`와 같다.
+
+| 위치 | 두는 클래스 |
+|---|---|
+| `application` 루트 | 유스케이스와 [6장에서 허용한 공통 처리·공개 기능 클래스](#유스케이스가-아닌-application-클래스)만 |
+| `application/dto` | Command, Query, Result |
+| `application/port` | 포트. 나가는 방향만 있으므로 `in`과 `out`으로 나누지 않는다 |
+
+- 유스케이스별 폴더나 `command`, `query`, `result` 폴더로 더 나누지 않는다.
 
 ## 2. JPA 엔티티 변환
 

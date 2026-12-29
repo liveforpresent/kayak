@@ -1,6 +1,6 @@
 package kayak.place.adapter.web.dto
 
-import kayak.place.application.SearchPlacesResult
+import kayak.place.application.dto.SearchPlacesResult
 import kayak.place.domain.PlaceStatus
 
 internal data class SearchPlacesResponse(val places: List<Place>) {

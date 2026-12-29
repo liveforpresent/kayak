@@ -2,7 +2,7 @@ package kayak.place.adapter.web.dto
 
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.Pattern
-import kayak.place.application.SearchPlacesQuery
+import kayak.place.application.dto.SearchPlacesQuery
 
 /** PostgreSQL의 text에는 NUL 문자를 넣을 수 없어 글자 조건은 미리 거절한다. */
 internal data class SearchPlacesRequest(

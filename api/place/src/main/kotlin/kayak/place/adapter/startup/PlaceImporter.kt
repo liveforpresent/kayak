@@ -1,7 +1,7 @@
 package kayak.place.adapter.startup
 
-import kayak.place.application.ImportPlacesCommand
 import kayak.place.application.ImportPlacesUseCase
+import kayak.place.application.dto.ImportPlacesCommand
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.beans.factory.annotation.Value

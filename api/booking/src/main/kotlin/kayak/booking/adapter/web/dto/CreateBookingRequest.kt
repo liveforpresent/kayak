@@ -3,7 +3,7 @@ package kayak.booking.adapter.web.dto
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import kayak.booking.adapter.web.OffsetTimeDeserializer
-import kayak.booking.application.CreateBookingCommand
+import kayak.booking.application.dto.CreateBookingCommand
 import kayak.member.domain.Actor
 import kayak.place.domain.PlaceId
 import tools.jackson.databind.annotation.JsonDeserialize

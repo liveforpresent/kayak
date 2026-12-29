@@ -1,6 +1,6 @@
 package kayak.booking.adapter.web.dto
 
-import kayak.booking.application.ListMyBookingsQuery
+import kayak.booking.application.dto.ListMyBookingsQuery
 import kayak.booking.domain.BookingListPeriod
 import kayak.booking.domain.BookingPage
 import kayak.member.domain.Actor

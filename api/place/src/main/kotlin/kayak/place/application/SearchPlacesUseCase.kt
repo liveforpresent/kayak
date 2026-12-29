@@ -1,5 +1,7 @@
 package kayak.place.application
 
+import kayak.place.application.dto.SearchPlacesQuery
+import kayak.place.application.dto.SearchPlacesResult
 import kayak.place.application.port.PlaceQueryRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional

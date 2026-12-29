@@ -1,7 +1,7 @@
 package kayak.place.adapter.startup
 
-import kayak.place.application.ImportPlacesCommand.OperatingHoursData
-import kayak.place.application.ImportPlacesCommand.PlaceData
+import kayak.place.application.dto.ImportPlacesCommand.OperatingHoursData
+import kayak.place.application.dto.ImportPlacesCommand.PlaceData
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue

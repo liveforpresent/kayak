@@ -79,7 +79,7 @@ kayak.member
 | place | `PlaceId`, `BookingTerms`, `OperatingHours` | 예약 판단에 필요한 장소 설정 |
 
 - `Actor`는 member의 `adapter/security`가 로그인 정보에서 만들어 컨트롤러 인자로 넣는다.
-- Spring Security는 member의 `adapter/security`와 `adapter/startup`(비밀번호 해시), bootstrap의 공통 오류 처리에서만 참조한다.
+- Spring Security는 member의 `adapter/security`와 `adapter/startup`(비밀번호 해시), bootstrap의 공통 오류 처리에서만 참조한다(ARCH-26).
 - member의 domain에서 위 표에 없는 `Member`는 비밀번호 해시가 있어 `internal`로 선언한다. 다른 모듈이 쓰지 않는 유스케이스와 포트도 `internal`이다.
 
 관련 결정: [ADR 0002](../../docs/adr/0002_MODULE_STRUCTURE.md), [ADR 0008](../../docs/adr/0008_DOMAIN_ENTITY_SEPARATION.md)
@@ -346,7 +346,7 @@ sequenceDiagram
 | nginx | 1.30.9 | 안정 버전(stable)의 `alpine` 이미지 | [Docker 이미지](https://hub.docker.com/_/nginx) |
 | springdoc-openapi | 3.3.1 | Boot 4.2.x는 3.2.1~3.3.x | [springdoc](https://springdoc.org/) |
 
-ArchUnit 문서에는 Kotlin 지원이 따로 적혀 있지 않다. JDK 25와 Kotlin 2.4.21로 컴파일한 코드로 규칙 25개를 일부러 위반해 모두 실패하는 것을 확인했다([TEST_PLAN.md](TEST_PLAN.md#아키텍처-검사)).
+ArchUnit 문서에는 Kotlin 지원이 따로 적혀 있지 않다. JDK 25와 Kotlin 2.4.21로 컴파일한 코드로 규칙 26개를 일부러 위반해 모두 실패하는 것을 확인했다([TEST_PLAN.md](TEST_PLAN.md#아키텍처-검사)).
 
 ## 11. 알려진 한계
 

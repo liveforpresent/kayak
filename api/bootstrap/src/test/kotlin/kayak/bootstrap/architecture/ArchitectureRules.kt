@@ -21,6 +21,7 @@ private const val PORT = "kayak.*.application.port.."
 private const val ADAPTER = "kayak.*.adapter.."
 private const val PERSISTENCE = "kayak.*.adapter.persistence.."
 private const val WEB_DTO = "kayak.*.adapter.web.dto.."
+private const val SPRING_SECURITY = "org.springframework.security.."
 
 private const val ENTITY = "jakarta.persistence.Entity"
 private const val REST_CONTROLLER = "org.springframework.web.bind.annotation.RestController"
@@ -46,6 +47,10 @@ private val SHARED_DOMAIN_TYPES = setOf(
 
 private val USE_CASE_DATA_SUFFIXES = listOf("Command", "Query", "Result")
 private val WEB_DATA_SUFFIXES = listOf("Request", "Response")
+
+/** Spring Security를 참조할 수 있는 곳. 원본은 api/docs/ARCHITECTURE.md 2장이다. */
+private val SECURITY_PACKAGES =
+    arrayOf("kayak.member.adapter.security..", "kayak.member.adapter.startup..", "kayak.bootstrap.error..")
 
 val domainDependsOnlyOnAllowedPackages: ArchRule =
     classes().that().resideInAPackage(DOMAIN)
@@ -286,6 +291,10 @@ val dataClassesHaveTheirOwnFile: ArchRule =
             if (file == "${type.simpleName}.kt") emptyList() else listOf("${type.name}이 ${file}에 있다")
         },
     )
+
+val springSecurityIsLimited: ArchRule =
+    noClasses().that().resideInAPackage("kayak..").and().resideOutsideOfPackages(*SECURITY_PACKAGES)
+        .should().dependOnClassesThat().resideInAPackage(SPRING_SECURITY)
 
 private val SETTER = Regex("set[^a-z].*")
 

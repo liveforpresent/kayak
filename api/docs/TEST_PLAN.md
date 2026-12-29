@@ -107,8 +107,9 @@
 | ARCH-23 | domain은 `java.time.Clock`과 `kotlin.time.Clock`을 참조하지 않는다 | `Booking`의 함수가 `Clock`을 받는다 |
 | ARCH-24 | 컨트롤러가 application에서 참조하는 클래스는 이름이 `UseCase`, `Command`, `Query`, `Result`로 끝난다. 그 안의 중첩 클래스도 허용한다 | 컨트롤러가 `PlaceLockService`를 주입받는다 |
 | ARCH-25 | booking, place, member에서 `Request`, `Response`, `Command`, `Query`, `Result`로 끝나는 최상위 클래스는 이름이 같은 파일에 있다 | `CreateBookingRequest.kt`에 `CreateBookingResponse`도 선언한다 |
+| ARCH-26 | Spring Security는 member의 `adapter.security`와 `adapter.startup`, bootstrap의 공통 오류 처리(`error`)에서만 참조한다 | `BookingController`가 `SecurityContextHolder`를 읽는다 |
 
-- ARCH-10~25의 규칙은 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)가 원본이다.
+- ARCH-10~25의 규칙은 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)가, ARCH-26은 [ARCHITECTURE.md 2장](ARCHITECTURE.md#2-모듈과-패키지)이 원본이다.
 - 규칙마다 위의 방법으로 위반해 **그 검사가 실제로 실패하는지** 확인한다. 확인용 코드는 커밋하지 않고, 결과는 PR의 "테스트"에 적는다.
 - 위반을 넣어도 통과하면 JDK 25와 Kotlin으로 컴파일한 클래스를 읽지 못했거나 대상 패키지가 틀린 것이다. 검사한 클래스가 모듈마다 1개 이상인지도 확인한다. booking, place, member는 첫 클래스가 생길 때부터 확인한다.
 - ArchUnit은 대상이 없는 규칙을 실패로 처리한다. 아직 대상이 없는 규칙과 모듈은 `ArchitectureTest.kt`의 목록에 두어 임시로 허용한다. 첫 클래스가 생기면 테스트가 실패하므로 목록에서 지운다.

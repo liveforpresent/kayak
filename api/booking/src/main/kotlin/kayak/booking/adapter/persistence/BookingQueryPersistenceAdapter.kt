@@ -1,13 +1,24 @@
 package kayak.booking.adapter.persistence
 
+import kayak.booking.application.dto.GetPlaceScheduleResult
 import kayak.booking.application.dto.ListMyBookingsResult
+import kayak.booking.application.dto.SearchAvailablePlacesQuery
+import kayak.booking.application.dto.SearchAvailablePlacesResult
 import kayak.booking.application.port.BookingQueryRepository
+import kayak.booking.application.port.PlaceCandidate
 import kayak.booking.domain.BookingId
 import kayak.booking.domain.BookingListPeriod
 import kayak.booking.domain.BookingPage
+import kayak.booking.domain.BookingPeriod
 import kayak.booking.domain.BookingStatus
+import kayak.booking.domain.SchedulePeriod
+import kayak.booking.domain.canSeeDetailsOf
 import kayak.booking.domain.displayAt
+import kayak.booking.domain.isAdmin
+import kayak.member.domain.Actor
 import kayak.member.domain.MemberId
+import kayak.place.domain.BookingTerms
+import kayak.place.domain.OperatingHours
 import kayak.place.domain.PlaceId
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
@@ -48,6 +59,80 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         return ListMyBookingsResult(bookings, page.page, page.size, totalCount)
     }
 
+    override fun listByPlace(
+        placeId: PlaceId,
+        period: SchedulePeriod,
+        viewer: Actor,
+        includeInactive: Boolean,
+        now: Instant,
+    ): List<GetPlaceScheduleResult.Item> = jdbc.sql(SCHEDULE)
+        .param("placeId", placeId.value)
+        .param("startAt", period.startAt.atOffset(ZoneOffset.UTC))
+        .param("endAt", period.endAt.atOffset(ZoneOffset.UTC))
+        .param("viewerId", viewer.id.value.toJavaUuid())
+        .param("viewerIsAdmin", viewer.isAdmin)
+        .param("includeInactive", includeInactive)
+        .param("now", now.atOffset(ZoneOffset.UTC))
+        .query { row, _ -> row.toScheduleItem(viewer, now) }
+        .list()
+
+    override fun findPlacesWithoutOverlap(
+        query: SearchAvailablePlacesQuery,
+        period: BookingPeriod,
+        now: Instant,
+    ): List<PlaceCandidate> = jdbc.sql(PLACES_WITHOUT_OVERLAP)
+        .param("building", query.building)
+        .param("floor", query.floor)
+        .param("attendeeCount", query.attendeeCount)
+        .param("amenities", query.amenities.toTypedArray())
+        .param("startAt", period.startAt.atOffset(ZoneOffset.UTC))
+        .param("endAt", period.endAt.atOffset(ZoneOffset.UTC))
+        .param("now", now.atOffset(ZoneOffset.UTC))
+        .query { row, _ -> row.toCandidate() }
+        .list()
+
+    private fun ResultSet.toScheduleItem(viewer: Actor, now: Instant): GetPlaceScheduleResult.Item {
+        val startAt = instant("start_at")
+        val endAt = instant("end_at")
+        val bookerId = MemberId(getObject("booker_id", UUID::class.java).toKotlinUuid())
+        val details = if (viewer.canSeeDetailsOf(bookerId)) toDetails(startAt, endAt, now) else null
+        return GetPlaceScheduleResult.Item(startAt, endAt, getString("booker_name"), details)
+    }
+
+    private fun ResultSet.toDetails(startAt: Instant, endAt: Instant, now: Instant) = GetPlaceScheduleResult.Details(
+        id = BookingId(getObject("id", UUID::class.java).toKotlinUuid()),
+        title = getString("title"),
+        purpose = getString("purpose"),
+        attendeeCount = getInt("attendee_count"),
+        status = BookingStatus.valueOf(getString("status")).displayAt(now, startAt, endAt),
+        version = getLong("version"),
+    )
+
+    private fun ResultSet.toCandidate(): PlaceCandidate {
+        val item = SearchAvailablePlacesResult.Item(
+            id = PlaceId(getString("id")),
+            name = getString("name"),
+            building = getString("building"),
+            floor = getInt("floor"),
+            capacity = getInt("capacity"),
+            amenities = (getArray("amenities").array as Array<*>).map { it as String },
+            openMinute = getObject("open_minute") as Int?,
+            closeMinute = getObject("close_minute") as Int?,
+            maxBookingMinutes = getObject("max_booking_minutes") as Int?,
+            requiresApproval = getBoolean("requires_approval"),
+            status = getString("status"),
+            note = getString("note"),
+        )
+        val terms = BookingTerms(
+            capacity = item.capacity,
+            operatingHours = item.openMinute?.let { OperatingHours(it, checkNotNull(item.closeMinute)) },
+            maxBookingMinutes = item.maxBookingMinutes,
+            requiresApproval = item.requiresApproval,
+            inMaintenance = item.status == "MAINTENANCE",
+        )
+        return PlaceCandidate(item, terms)
+    }
+
     private fun ResultSet.toItem(now: Instant): ListMyBookingsResult.Item {
         val startAt = instant("start_at")
         val endAt = instant("end_at")
@@ -75,6 +160,36 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
             SELECT b.id, b.place_id, p.name AS place_name, p.building, p.floor, b.start_at, b.end_at,
                    b.title, b.purpose, b.attendee_count, b.status, b.created_at, b.version
             FROM booking b JOIN place p ON p.id = b.place_id
+        """
+
+        /** 시간대를 차지하는 예약. 시작 시각이 지난 승인 대기는 만료로 본다(BR-27). */
+        const val OCCUPIES_TIME = "(b.status = 'CONFIRMED' OR (b.status = 'PENDING' AND b.start_at > :now))"
+
+        const val SCHEDULE = """
+            SELECT b.id, b.booker_id, m.name AS booker_name, b.start_at, b.end_at,
+                   b.title, b.purpose, b.attendee_count, b.status, b.version
+            FROM booking b JOIN member m ON m.id = b.booker_id
+            WHERE b.place_id = :placeId AND b.start_at < :endAt AND b.end_at > :startAt
+              AND (:includeInactive OR $OCCUPIES_TIME)
+              AND (:viewerIsAdmin OR b.booker_id = :viewerId OR b.end_at > :now)
+            ORDER BY b.start_at, b.id
+        """
+
+        /** 범위와 상태 조건은 겹침 제약(ex_booking_place)의 인덱스를 쓸 수 있는 형태로 적는다. */
+        const val PLACES_WITHOUT_OVERLAP = """
+            SELECT p.id, p.name, p.building, p.floor, p.capacity, p.amenities, p.open_minute, p.close_minute,
+                   p.max_booking_minutes, p.requires_approval, p.status, p.note
+            FROM place p
+            WHERE (CAST(:building AS text) IS NULL OR p.building = :building)
+              AND (CAST(:floor AS int) IS NULL OR p.floor = :floor)
+              AND (CAST(:attendeeCount AS int) IS NULL OR p.capacity >= :attendeeCount)
+              AND p.amenities @> CAST(:amenities AS text[])
+              AND NOT EXISTS (
+                  SELECT 1 FROM booking b
+                  WHERE b.place_id = p.id AND b.status IN ('PENDING', 'CONFIRMED') AND $OCCUPIES_TIME
+                    AND tstzrange(b.start_at, b.end_at, '[)') && tstzrange(:startAt, :endAt, '[)')
+              )
+            ORDER BY p.id
         """
     }
 }

@@ -4,7 +4,6 @@ import tools.jackson.core.JsonParser
 import tools.jackson.core.JsonToken
 import tools.jackson.databind.DeserializationContext
 import tools.jackson.databind.deser.std.StdDeserializer
-import java.time.DateTimeException
 import java.time.OffsetDateTime
 
 /**
@@ -17,14 +16,7 @@ internal class OffsetTimeDeserializer : StdDeserializer<OffsetDateTime>(OffsetDa
             return context.handleUnexpectedToken(OffsetDateTime::class.java, parser) as OffsetDateTime
         }
         val text = parser.string
-        val time = try {
-            OffsetDateTime.parse(text)
-        } catch (_: DateTimeException) {
-            null
-        }
-        // DB가 저장할 수 없는 먼 연도는 형식 오류로 본다.
-        if (time != null && time.year in 1..9999) return time
-        return context.handleWeirdStringValue(OffsetDateTime::class.java, text, "시간대가 있는 ISO 8601이 아니다")
+        return parseOffsetTime(text) ?: context.handleWeirdStringValue(OffsetDateTime::class.java, text, "시간대가 있는 ISO 8601이 아니다")
             as OffsetDateTime
     }
 }

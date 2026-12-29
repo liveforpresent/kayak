@@ -22,6 +22,11 @@ internal class PlaceQueryPersistenceAdapter(private val jdbc: JdbcClient) : Plac
         return SearchPlacesResult(places)
     }
 
+    override fun exists(id: PlaceId): Boolean = jdbc.sql("SELECT EXISTS (SELECT 1 FROM place WHERE id = :id)")
+        .param("id", id.value)
+        .query(Boolean::class.java)
+        .single()
+
     private fun ResultSet.toItem() = SearchPlacesResult.Item(
         id = PlaceId(getString("id")),
         name = getString("name"),

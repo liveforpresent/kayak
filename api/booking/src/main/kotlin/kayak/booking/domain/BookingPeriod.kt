@@ -15,6 +15,14 @@ internal data class BookingPeriod(val startAt: Instant, val endAt: Instant) {
     }
 
     fun overlaps(other: BookingPeriod): Boolean = startAt < other.endAt && other.startAt < endAt
+
+    companion object {
+        /** 빈 장소를 찾을 시간대. 종료가 시작보다 빠르면 예약 시간의 단위보다 먼저 알린다(BR-05). */
+        fun forSearch(startAt: Instant, endAt: Instant): BookingPeriod {
+            requireRule(startAt <= endAt, BookingErrorCode.INVALID_SEARCH_PERIOD) { "종료가 시작보다 빠릅니다." }
+            return BookingPeriod(startAt, endAt)
+        }
+    }
 }
 
 internal const val SLOT_MINUTES = 30L

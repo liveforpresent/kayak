@@ -1,0 +1,56 @@
+package kayak.bootstrap.error
+
+import kayak.common.DomainException
+import kayak.common.ErrorKind
+import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
+import org.springframework.http.ProblemDetail
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.context.request.WebRequest
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
+
+/** 모든 오류를 `code`가 있는 ProblemDetail로 바꾼다. 코드 목록은 api/docs/USE_CASES.md 3장에 있다. */
+@RestControllerAdvice
+class ApiExceptionHandler : ResponseEntityExceptionHandler() {
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    @ExceptionHandler(DomainException::class)
+    fun handleDomain(exception: DomainException): ProblemDetail =
+        problem(exception.code.kind.toStatus(), exception.code.name, exception.message)
+
+    @ExceptionHandler(Exception::class)
+    fun handleUnexpected(exception: Exception): ProblemDetail {
+        log.error("예상하지 못한 오류", exception)
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "요청을 처리하지 못했습니다.")
+    }
+
+    // Spring MVC가 던지는 오류 중 요청 형식이 틀린 것에만 코드를 붙인다. 404, 405 등은 Spring의 응답을 그대로 쓴다.
+    override fun handleExceptionInternal(
+        ex: Exception,
+        body: Any?,
+        headers: HttpHeaders,
+        statusCode: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val response = super.handleExceptionInternal(ex, body, headers, statusCode, request)
+        if (statusCode.isSameCodeAs(HttpStatus.BAD_REQUEST)) {
+            (response?.body as? ProblemDetail)?.setProperty("code", "INVALID_REQUEST")
+        }
+        return response
+    }
+
+    private fun problem(status: HttpStatus, code: String, detail: String): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(status, detail).apply { setProperty("code", code) }
+
+    private fun ErrorKind.toStatus(): HttpStatus = when (this) {
+        ErrorKind.INVALID -> HttpStatus.BAD_REQUEST
+        ErrorKind.FORBIDDEN -> HttpStatus.FORBIDDEN
+        ErrorKind.NOT_FOUND -> HttpStatus.NOT_FOUND
+        ErrorKind.CONFLICT -> HttpStatus.CONFLICT
+        ErrorKind.RULE_VIOLATION -> HttpStatus.UNPROCESSABLE_CONTENT
+    }
+}

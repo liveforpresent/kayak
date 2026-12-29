@@ -54,9 +54,29 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    fun `Spring이 던지는 500도 INTERNAL_ERROR로 응답한다`() {
+        val body = mvc.get("/missing-variable").andExpect {
+            status { isInternalServerError() }
+            jsonPath("$.code") { value("INTERNAL_ERROR") }
+        }.andReturn().response.contentAsString
+        check("bookingId" !in body) { body }
+    }
+
+    @Test
     fun `지원하지 않는 메서드는 Spring의 상태를 유지한다`() {
         mvc.get("/body").andExpect {
             status { isMethodNotAllowed() }
+            jsonPath("$.code") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `지원하지 않는 본문 형식은 Spring의 상태를 유지한다`() {
+        mvc.post("/body") {
+            contentType = MediaType.TEXT_PLAIN
+            content = "text"
+        }.andExpect {
+            status { isUnsupportedMediaType() }
             jsonPath("$.code") { doesNotExist() }
         }
     }
@@ -71,6 +91,10 @@ class ApiExceptionHandlerTest {
 
         @GetMapping("/unexpected")
         fun unexpected(): Unit = error("내부 내용")
+
+        // 경로에 없는 변수를 요구해 Spring이 MissingPathVariableException(500)을 던지게 한다.
+        @GetMapping("/missing-variable")
+        fun missingVariable(@PathVariable("bookingId") bookingId: String): String = bookingId
 
         @PostMapping("/body")
         fun body(@RequestBody body: Map<String, String>): Map<String, String> = body

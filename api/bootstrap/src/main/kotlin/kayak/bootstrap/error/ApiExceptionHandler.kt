@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 
-/** 모든 오류를 `code`가 있는 ProblemDetail로 바꾼다. 코드 목록은 api/docs/USE_CASES.md 3장에 있다. */
+/** 오류를 ProblemDetail로 바꾸고 `code`를 넣는다. 코드 목록과 예외는 api/docs/USE_CASES.md 3장에 있다. */
 @RestControllerAdvice
 class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -28,7 +28,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "요청을 처리하지 못했습니다.")
     }
 
-    // Spring MVC가 던지는 오류 중 요청 형식이 틀린 것에만 코드를 붙인다. 404, 405 등은 Spring의 응답을 그대로 쓴다.
+    // Spring MVC가 던지는 오류는 이 함수로 온다. 400과 500에만 코드를 붙이고 404, 405, 406, 415 등은 Spring의 응답을 그대로 쓴다.
     override fun handleExceptionInternal(
         ex: Exception,
         body: Any?,
@@ -36,6 +36,9 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         statusCode: HttpStatusCode,
         request: WebRequest,
     ): ResponseEntity<Any>? {
+        if (statusCode.isSameCodeAs(HttpStatus.INTERNAL_SERVER_ERROR)) {
+            return super.handleExceptionInternal(ex, handleUnexpected(ex), headers, statusCode, request)
+        }
         val response = super.handleExceptionInternal(ex, body, headers, statusCode, request)
         if (statusCode.isSameCodeAs(HttpStatus.BAD_REQUEST)) {
             (response?.body as? ProblemDetail)?.setProperty("code", "INVALID_REQUEST")

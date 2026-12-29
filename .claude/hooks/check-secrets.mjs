@@ -17,9 +17,18 @@ const TOKEN_RULES = [
 ];
 
 const NAME = '[\\w.-]*(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|token)[\\w.-]*';
-const QUOTED = new RegExp(`${NAME}["']?\\s*[:=]\\s*(["'])([\\x21-\\x7e]{4,}?)\\1`, 'gi');
-const UNQUOTED = new RegExp(`${NAME}\\s*[:=]\\s*([^\\s"'#][^\\s#]{3,})`, 'gi');
+const QUOTED = new RegExp(`(${NAME})["']?\\s*[:=]\\s*(["'])([\\x21-\\x7e]{4,}?)\\2`, 'gi');
+const UNQUOTED = new RegExp(`(${NAME})\\s*[:=]\\s*([^\\s"'#][^\\s#]{3,})`, 'gi');
 const URL_LOGIN = /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:([^\s@/]+)@/gi;
+
+// 이름이 file, dir, path로 끝나는 항목은 비밀값이 아니라 비밀값 파일의 위치를 담는다. 값에 /가 있을 때만 경로로 본다.
+const PATH_NAME = /(file|dir|path)$/i;
+const PATH_VALUE = /^(?=.*\/)(?:(?:\$\w+|\$\{[\w.-]+\}|\.{1,2})?\/)?(?:[\w.-]+\/)*[\w.-]+\/?$/;
+const isPath = (name, value) => PATH_NAME.test(name) && PATH_VALUE.test(value);
+
+// compose의 볼륨 연결. 예: - secrets:/app/secrets:ro
+const YAML_FILE = /\.ya?ml$/i;
+const VOLUME = /^\s*-\s*(["']?)[\w.-]+:\/[\w./-]+(?::r[ow])?\1\s*$/;
 
 // ${NAME}처럼 값이 없는 참조만 허용한다. ${NAME:-기본값}은 기본값을 검사한다.
 function isPlaceholder(value) {
@@ -31,9 +40,10 @@ function isPlaceholder(value) {
 function findSecret(file, line) {
   if (line.includes('secret-scan:allow')) return null;
   for (const [name, pattern] of TOKEN_RULES) if (pattern.test(line)) return name;
-  const values = [...line.matchAll(QUOTED)].map((m) => m[2]);
-  if (CONFIG_FILE.test(file)) values.push(...[...line.matchAll(UNQUOTED)].map((m) => m[1]));
-  if (values.some((v) => !isPlaceholder(v))) return '하드코딩된 비밀번호 또는 키';
+  const values = [...line.matchAll(QUOTED)].map((m) => [m[1], m[3]]);
+  const isVolume = YAML_FILE.test(file) && VOLUME.test(line);
+  if (CONFIG_FILE.test(file) && !isVolume) values.push(...[...line.matchAll(UNQUOTED)].map((m) => [m[1], m[2]]));
+  if (values.some(([name, value]) => !isPlaceholder(value) && !isPath(name, value))) return '하드코딩된 비밀번호 또는 키';
   if ([...line.matchAll(URL_LOGIN)].some((m) => !isPlaceholder(m[1]))) return 'URL에 포함된 비밀번호';
   return null;
 }

@@ -153,6 +153,7 @@ erDiagram
     bigint booker_id FK
     timestamptz start_at
     timestamptz end_at
+    timestamptz original_end_at "원래 종료 시각"
     text title
     text purpose
     int attendee_count "1 이상"
@@ -187,10 +188,13 @@ CONSTRAINT ex_booking_place EXCLUDE USING gist
   (place_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&) WHERE (status IN ('PENDING', 'CONFIRMED')),
 CONSTRAINT ex_booking_booker EXCLUDE USING gist
   (booker_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&) WHERE (status IN ('PENDING', 'CONFIRMED')),
-CHECK (start_at < end_at)
+CHECK (start_at < end_at),
+CHECK (end_at <= original_end_at)
 ```
 
 - 운영시간의 제약과 24:00, `NULL`의 저장 방식은 [ADR 0007](../../docs/adr/0007_TIME_STORAGE.md)에 있다.
+- 원래 종료 시각은 `original_end_at`에 저장한다(BR-45). 신청과 변경은 `end_at`과 같은 값을 넣고, 조기 반납과 조기 종료는 `end_at`만 줄인다. 이력에서 계산하지 않는 이유는 "내 예약"을 이 값으로 거르고 페이지를 나누기 때문이다. 겹침 검사와 EXCLUDE 제약은 `end_at`만 쓴다.
+- 조기 반납과 조기 종료의 구분과 사유는 이력에서 읽는다([ADR 0010](../../docs/adr/0010_HISTORY_STORAGE.md)).
 - 상태와 역할은 `text`와 `CHECK`로 저장한다. 이용 중과 종료는 저장하지 않고 계산한다(BR-39).
 - 예약 ID는 시퀀스로 만든다. 만료 정리와 승인 대기 목록을 위해 `(status, start_at)` 인덱스를 둔다.
 

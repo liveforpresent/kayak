@@ -22,5 +22,7 @@ internal class MemberPersistenceAdapter(
 
     override fun findById(id: MemberId): Member? = jpa.findByIdOrNull(id.value)?.toDomain()
 
+    override fun lockById(id: MemberId): Boolean = jpa.lockById(id.value) != null
+
     override fun findByLoginId(loginId: String): Member? = jpa.findByLoginId(loginId)?.toDomain()
 }

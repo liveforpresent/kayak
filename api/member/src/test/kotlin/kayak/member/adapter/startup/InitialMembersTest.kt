@@ -27,6 +27,8 @@ class InitialMembersTest {
 
         override fun findById(id: MemberId): Member? = TODO()
 
+        override fun lockById(id: MemberId): Boolean = TODO()
+
         override fun findByLoginId(loginId: String): Member? = TODO()
     }
 }

@@ -6,7 +6,9 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import jakarta.persistence.Version
+import kayak.place.domain.OperatingHours
 import kayak.place.domain.Place
+import kayak.place.domain.PlaceId
 import kayak.place.domain.PlaceStatus
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
@@ -32,6 +34,24 @@ internal class PlaceJpaEntity(
 ) {
     @Version
     var version: Long? = null
+
+    fun toDomain(): Place {
+        val open = openMinute
+        val close = closeMinute
+        return Place(
+            PlaceId(id),
+            name,
+            building,
+            floor,
+            capacity,
+            amenities,
+            if (open == null || close == null) null else OperatingHours(open, close),
+            maxBookingMinutes,
+            requiresApproval,
+            status,
+            note,
+        )
+    }
 
     companion object {
         fun from(place: Place): PlaceJpaEntity = PlaceJpaEntity(

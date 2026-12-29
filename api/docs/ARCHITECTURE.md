@@ -227,6 +227,7 @@ sequenceDiagram
   S->>M: lockForBooking(예약자)
   S->>P: lockForBooking(장소)
   P-->>S: BookingTerms
+  S->>S: 점검 중(BR-37)과 30분 단위(BR-11) 확인
   S->>D: 겹치는 PENDING을 ID순으로 잠금
   S->>S: 현재 시각을 한 번 읽음
   S->>D: 시작 시각이 지난 PENDING을 만료로 저장하고 flush
@@ -271,7 +272,7 @@ sequenceDiagram
 | 장소 설정 변경 | - | ○ | - |
 
 - 겹치는 `PENDING`은 같은 장소이거나 예약자가 같은 예약이다. 시작 시각이 지났는지는 잠근 뒤에 판단한다.
-- 잠금은 JPA의 `PESSIMISTIC_WRITE`로 건다. Hibernate 7.4.1은 PostgreSQL에서 `for no key update of`를 만들었고, 관리 버전인 7.4.18은 INF-02로 확인한다. `SKIP LOCKED`도 같은 잠금 강도로 쓴다.
+- 잠금은 JPA의 `PESSIMISTIC_WRITE`로 건다. Hibernate는 PostgreSQL에서 `for no key update`를 만든다. INF-02로 확인한다. `SKIP LOCKED`도 같은 잠금 강도로 쓴다.
 - 잠그는 메서드는 `lockForBooking`처럼 이름에 의도를 드러낸다. 잠그지 않는 조회와 이름을 섞지 않는다.
 
 관련 결정: [ADR 0003](../../docs/adr/0003_BOOKING_CONCURRENCY.md), [ADR 0004](../../docs/adr/0004_PENDING_EXPIRATION.md)

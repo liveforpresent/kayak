@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 private val RULES_WITHOUT_TARGET = emptySet<String>()
 
 /** 아직 클래스가 없는 모듈. 첫 클래스가 생기면 지운다. */
-private val MODULES_WITHOUT_CLASS = setOf("booking")
+private val MODULES_WITHOUT_CLASS = emptySet<String>()
 
 /** 규칙의 내용과 일부러 위반하는 방법은 api/docs/TEST_PLAN.md의 "아키텍처 검사"에 있다. */
 @AnalyzeClasses(packages = ["kayak"], importOptions = [ImportOption.DoNotIncludeTests::class])

@@ -38,7 +38,7 @@ flowchart TD
 | `booking` | 예약 규칙, 예약 이력, 예약이 필요한 조회(빈 장소 검색, 장소 일정, 점검 영향 예약) |
 | `place` | 장소 설정과 점검 상태, 장소 이력, JSON 불러오기, 시간대 없는 장소 탐색 |
 | `member` | 계정과 역할, 로그인과 보안 설정, 초기 계정, 예약자 행 잠금 |
-| `common` | 규칙 위반을 나타내는 `DomainException`, 오류 코드의 공통 형식 `ErrorCode`, 분류 `ErrorKind` |
+| `common` | 규칙 위반을 나타내는 `DomainException`, 오류 코드의 공통 형식 `ErrorCode`, 분류 `ErrorKind`, 새 ID를 만드는 `generateUuid()` |
 
 `build.gradle.kts`는 루트와 다섯 모듈에만 둔다. Spring Boot 플러그인과 실행 파일 생성은 `bootstrap`에만 적용한다. 패키지는 다음과 같고, 쓸 클래스가 없는 계층은 만들지 않는다.
 

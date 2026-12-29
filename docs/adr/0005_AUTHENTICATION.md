@@ -10,21 +10,24 @@
 
 ## 결정
 
-- Spring Security의 서버 세션을 메모리에 두고, 세션 ID를 `HttpOnly`, `SameSite=Lax` 쿠키로 보낸다.
+- Spring Security의 서버 세션을 메모리에 두고, 세션 ID를 `HttpOnly`, `SameSite=Lax` 쿠키로 보낸다. 마지막 요청 뒤 30분이 지나면 끝난다.
+- 로그인은 Spring Security의 폼 로그인으로 처리한다. 세션 ID 교체와 CSRF 토큰 갱신이 기본으로 들어 있다.
 - web 컨테이너가 화면을 제공하고 `/api` 요청을 api로 넘긴다. 브라우저에는 한 주소로 보이므로 CORS를 설정하지 않는다. api와 DB의 포트는 호스트에 열지 않는다.
 - CSRF는 Spring Security의 `csrf { spa() }`로 막는다. 서버가 `XSRF-TOKEN` 쿠키를 주고, 화면은 그 값을 `X-XSRF-TOKEN` 헤더로 돌려보낸다. 로그인과 로그아웃을 포함해 상태를 바꾸는 모든 요청에 적용한다. 로그인에 성공하면 토큰이 지워지므로 화면은 새 토큰을 받은 뒤 다음 요청을 보낸다.
 - 인증되지 않으면 로그인 화면으로 보내지 않고 401로 응답한다.
 
-근거: [Spring Security CSRF 문서](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html). `spa()`의 세부 흐름은 구현할 때 통합 테스트로 확인한다(INF-05).
+근거: [Spring Security CSRF 문서](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html). `spa()`의 세부 흐름은 통합 테스트로 확인했다(INF-05).
 
 ## 버린 대안
 
 - **자체 발급 JWT:** 서명 키 관리와 폐기 처리가 추가된다. api가 한 대라 상태를 갖지 않는 이점이 작다.
+- **JSON 로그인 API:** 다른 API와 형식이 같지만 세션 ID 교체, 보안 정보 저장, CSRF 토큰 갱신을 직접 호출해야 하고 빠뜨리기 쉽다.
 - **HTTP Basic:** 요청마다 비밀번호를 보내고 로그아웃이 어렵다.
 - **DB에 저장하는 세션:** 재시작해도 로그인이 유지되지만 이 규모에서는 테이블과 정리 작업이 더 부담이다.
 
 ## 감수할 단점
 
 - api를 재시작하면 모두 로그아웃된다.
+- 로그인 실패 횟수를 제한하지 않는다. 로컬 시연용이고 비밀번호가 128비트 무작위 값이라 추측하기 어렵다. 실제 운영에는 필요하다.
 - api를 여러 대로 늘리려면 세션 저장소를 바꿔야 한다.
 - 로컬 시연은 HTTP라 쿠키에 `Secure`를 붙이지 않는다. HTTPS로 배포할 때는 켜야 한다.

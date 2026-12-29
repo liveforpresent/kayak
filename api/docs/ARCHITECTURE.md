@@ -16,7 +16,7 @@ flowchart LR
 ```
 
 - 시작 순서: `secrets-init` 완료 → `db` 준비 → `api` 준비 → `web`
-- api는 Flyway → 초기 계정 추가 → 장소 JSON 불러오기(BR-06, BR-07)를 마쳐야 준비 상태가 된다. 하나라도 실패하면 종료한다.
+- api는 Flyway → 초기 계정 추가 → 장소 JSON 불러오기(BR-06, BR-07)를 마친 뒤에 요청을 받는다. 하나라도 실패하면 종료한다.
 - 상태 확인은 `GET /api/health`다. Actuator의 기본 경로를 `/api`로 바꿔 상태값만 응답하고 다른 기능은 열지 않는다. 화면과 api 컨테이너의 healthcheck가 함께 쓴다.
 - 장소 JSON은 저장소의 `data/places.json`에 두고 api 컨테이너에 읽기 전용으로 연결한다. 이미지에 넣지 않으므로 파일을 고치고 다시 시작하면 반영된다(BR-06).
 - 호스트에는 web 포트만 `127.0.0.1`로 연다.
@@ -282,7 +282,8 @@ sequenceDiagram
 
 | 확인 | 위치 |
 |---|---|
-| 로그인 여부, CSRF | bootstrap의 Spring Security. 로그인과 상태 확인을 뺀 모든 경로 |
+| CSRF | bootstrap의 Spring Security. 로그인과 로그아웃을 포함해 상태를 바꾸는 모든 요청 |
+| 로그인 여부 | bootstrap의 Spring Security. 로그인과 상태 확인을 뺀 모든 경로 |
 | 역할(관리자 기능) | 유스케이스의 시작 부분. URL 규칙에만 의존하지 않음 |
 | 본인 여부, 본인 예약 승인 금지 | booking 도메인. `Actor`로 판단 |
 | 타인 예약의 공개 범위(BR-04) | booking 조회. 구성원용 결과 타입에는 제목, 목적, 인원, 상태 항목이 없음 |

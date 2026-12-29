@@ -8,6 +8,9 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import org.springframework.security.authentication.BadCredentialsException
+import org.springframework.security.authentication.InsufficientAuthenticationException
+import org.springframework.security.web.csrf.CsrfException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
@@ -21,6 +24,18 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler(DomainException::class)
     fun handleDomain(exception: DomainException): ProblemDetail =
         problem(exception.code.kind.toStatus(), exception.code.name, exception.message)
+
+    @ExceptionHandler(BadCredentialsException::class)
+    fun handleLoginFailed(exception: BadCredentialsException): ProblemDetail =
+        problem(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "로그인 ID나 비밀번호가 맞지 않습니다.")
+
+    @ExceptionHandler(InsufficientAuthenticationException::class)
+    fun handleUnauthenticated(exception: InsufficientAuthenticationException): ProblemDetail =
+        problem(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "로그인이 필요합니다.")
+
+    @ExceptionHandler(CsrfException::class)
+    fun handleCsrf(exception: CsrfException): ProblemDetail =
+        problem(HttpStatus.FORBIDDEN, "CSRF_TOKEN_INVALID", "CSRF 토큰이 없거나 맞지 않습니다.")
 
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(exception: Exception): ProblemDetail {

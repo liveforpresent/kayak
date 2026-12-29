@@ -125,3 +125,25 @@ fun `BR-12 맞닿은 예약은 함께 예약할 수 있다`() { /* ... */ }
 - 웹 요청과 응답은 Command, Query, Result와 따로 만든다. API 형식과 유스케이스를 따로 바꿀 수 있다(ARCH-21).
 - 업무 규칙을 넣거나 트랜잭션을 시작하지 않는다(ARCH-18).
 - 클래스는 `internal`로 선언한다. 이유는 [ADR 0002](../../docs/adr/0002_MODULE_STRUCTURE.md)에 있다. 바이트코드로는 구분되지 않으므로 리뷰에서 확인한다.
+
+### 요청, 응답과 유스케이스 입출력의 파일
+
+API가 늘어도 컨트롤러는 요청의 흐름만 보여주고, DTO의 변경을 따로 확인할 수 있게 한다.
+
+- 웹 요청과 응답은 컨트롤러 파일에 정의하지 않고 `adapter/web/dto`에 둔다(ARCH-14).
+- `Request`, `Response`, `Command`, `Query`, `Result`는 클래스 하나에 파일 하나를 만들고, 파일 이름은 클래스 이름과 같게 한다(ARCH-25).
+- 한 클래스에서만 쓰는 하위 항목은 그 클래스 안에 중첩해 선언할 수 있다.
+- 변환 함수는 웹 쪽에 둔다. Result를 바꾸는 `from()`은 Response의 `companion object`에, Command나 Query로 바꾸는 `toCommand()`, `toQuery()`는 Request 안에 둔다. 위치는 리뷰에서 확인한다.
+
+```kotlin
+// 구조만 보여주는 예시. 필드는 생략했다.
+internal data class CreateBookingRequest(/* 요청 값 */) {
+    fun toCommand(actor: Actor): CreateBookingCommand = CreateBookingCommand(/* ... */)
+}
+
+internal data class CreateBookingResponse(/* 응답 값 */) {
+    companion object {
+        fun from(result: CreateBookingResult): CreateBookingResponse = CreateBookingResponse(/* ... */)
+    }
+}
+```

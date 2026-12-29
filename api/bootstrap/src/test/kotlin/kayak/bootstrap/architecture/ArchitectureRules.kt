@@ -20,7 +20,7 @@ private const val APPLICATION = "kayak.*.application.."
 private const val PORT = "kayak.*.application.port.."
 private const val ADAPTER = "kayak.*.adapter.."
 private const val PERSISTENCE = "kayak.*.adapter.persistence.."
-private const val WEB = "kayak.*.adapter.web.."
+private const val WEB_DTO = "kayak.*.adapter.web.dto.."
 
 private const val ENTITY = "jakarta.persistence.Entity"
 private const val REST_CONTROLLER = "org.springframework.web.bind.annotation.RestController"
@@ -45,6 +45,7 @@ private val SHARED_DOMAIN_TYPES = setOf(
 )
 
 private val USE_CASE_DATA_SUFFIXES = listOf("Command", "Query", "Result")
+private val WEB_DATA_SUFFIXES = listOf("Request", "Response")
 
 val domainDependsOnlyOnAllowedPackages: ArchRule =
     classes().that().resideInAPackage(DOMAIN)
@@ -272,6 +273,20 @@ val controllersUseOnlyUseCases: ArchRule =
         },
     )
 
+val dataClassesHaveTheirOwnFile: ArchRule =
+    classes().that(
+        areInAggregateModules().and(
+            describe("요청, 응답이나 유스케이스 입출력의 최상위 클래스다") { type ->
+                type.isTopLevelClass && type.simpleName.endsWithAny(USE_CASE_DATA_SUFFIXES + WEB_DATA_SUFFIXES)
+            },
+        ),
+    ).should(
+        satisfy("클래스 이름과 같은 파일에 있다") { type ->
+            val file = type.source.flatMap { it.fileName }.orElse(null)
+            if (file == "${type.simpleName}.kt") emptyList() else listOf("${type.name}이 ${file}에 있다")
+        },
+    )
+
 private val SETTER = Regex("set[^a-z].*")
 
 private fun JavaClass.isIn(packageIdentifier: String): Boolean = resideInAPackage(packageIdentifier).test(this)
@@ -291,7 +306,7 @@ private fun JavaClass.isSpringDataRepository(): Boolean = isInterface && isAssig
 
 private fun JavaClass.expectedLayerByName(): String? = when {
     simpleName.endsWithAny(USE_CASE_DATA_SUFFIXES + "UseCase") -> APPLICATION
-    simpleName.endsWithAny(listOf("Request", "Response")) -> WEB
+    simpleName.endsWithAny(WEB_DATA_SUFFIXES) -> WEB_DTO
     else -> null
 }
 

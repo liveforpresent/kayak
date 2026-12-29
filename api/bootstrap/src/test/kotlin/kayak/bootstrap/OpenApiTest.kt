@@ -25,6 +25,8 @@ class OpenApiTest(@LocalServerPort port: Int) {
 
         val conditions: List<String> = JsonPath.read(docs, "$.paths['/api/places'].get.parameters[*].name")
         assertEquals(setOf("building", "floor", "attendeeCount", "amenities"), conditions.toSet())
+        val mine: List<String> = JsonPath.read(docs, "$.paths['/api/bookings/me'].get.parameters[*].name")
+        assertEquals(setOf("period", "page", "size"), mine.toSet())
         val me: Map<String, Any?> = JsonPath.read(docs, "$.paths['/api/auth/me'].get")
         assertEquals(null, me["parameters"])
     }

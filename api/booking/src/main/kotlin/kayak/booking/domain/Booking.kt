@@ -4,7 +4,6 @@ import kayak.member.domain.MemberId
 import kayak.place.domain.BookingTerms
 import kayak.place.domain.PlaceId
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 /** 한 사람이 한 장소를 정해진 시간 동안 쓰겠다고 신청한 것. [version]은 아직 저장하지 않았으면 null이다. */
 internal class Booking private constructor(
@@ -22,22 +21,7 @@ internal class Booking private constructor(
     var status: BookingStatus = status
         private set
 
-    /** 저장된 상태가 아직 승인 대기여도 시작 시각이 지났으면 만료다(BR-27, BR-39). */
-    fun displayStatus(now: Instant): BookingDisplayStatus {
-        val time = now.truncatedTo(ChronoUnit.SECONDS)
-        return when (status) {
-            BookingStatus.PENDING ->
-                if (time < period.startAt) BookingDisplayStatus.PENDING else BookingDisplayStatus.EXPIRED
-            BookingStatus.CONFIRMED -> when {
-                time < period.startAt -> BookingDisplayStatus.CONFIRMED
-                time < period.endAt -> BookingDisplayStatus.IN_USE
-                else -> BookingDisplayStatus.ENDED
-            }
-            BookingStatus.REJECTED -> BookingDisplayStatus.REJECTED
-            BookingStatus.CANCELLED -> BookingDisplayStatus.CANCELLED
-            BookingStatus.EXPIRED -> BookingDisplayStatus.EXPIRED
-        }
-    }
+    fun displayStatus(now: Instant): BookingDisplayStatus = status.displayAt(now, period.startAt, period.endAt)
 
     /** 다른 예약의 겹침과 합산 검사에 포함되는지(BR-12, BR-20, BR-21, BR-27). 이미 끝난 확정 예약도 포함한다. */
     fun occupiesTime(now: Instant): Boolean = when (displayStatus(now)) {

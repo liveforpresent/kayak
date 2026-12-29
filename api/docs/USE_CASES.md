@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|---|---|---|---|
 | UC-01 | 로그인 | `login` | bootstrap | 처리 | 누구나 | REQ-01 | BR-01 | 상 | 2 |
 | UC-02 | 로그아웃 | `logout` | bootstrap | 처리 | 로그인 | REQ-01 | BR-01 | 중 | 2 |
-| UC-03 | 로그인한 사용자 확인 | `getCurrentMember` | bootstrap | 조회 | 로그인 | REQ-01, REQ-11 | BR-01 | 중 | 2 |
+| UC-03 | 로그인한 사용자 확인 | `getCurrentMember` | member | 조회 | 로그인 | REQ-01, REQ-11 | BR-01 | 중 | 2 |
 | UC-04 | 예약 신청 | `createBooking` | booking | 처리 | 로그인 | REQ-04, REQ-10, REQ-12 | BR-01, BR-02, BR-10~23, BR-27, BR-37, BR-41 | 상 | 4 |
 | UC-05 | 예약 변경 | `changeBooking` | booking | 처리 | 예약자 | REQ-06, REQ-12 | BR-03, BR-10~13, BR-15~23, BR-27, BR-29~33, BR-38, BR-41, BR-42 | 상 | 8 |
 | UC-06 | 본인 취소 | `cancelBooking` | booking | 처리 | 예약자 | REQ-07 | BR-10, BR-27, BR-34, BR-41 | 상 | 7 |

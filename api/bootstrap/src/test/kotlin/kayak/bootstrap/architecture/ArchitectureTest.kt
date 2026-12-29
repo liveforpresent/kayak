@@ -10,11 +10,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 
 /**
  * 아직 검사할 클래스가 없는 규칙. 해당 패키지에 첫 클래스가 생기면 테스트가 실패하므로 여기서 번호를 지운다.
- * 새 번호를 추가하지 않는다.
+ * 새 규칙을 만들었는데 대상이 없을 때만 번호를 추가한다.
  */
-private val RULES_WITHOUT_TARGET = setOf(
-    "ARCH-14", "ARCH-16", "ARCH-17", "ARCH-19", "ARCH-20",
-)
+private val RULES_WITHOUT_TARGET = emptySet<String>()
 
 /** 아직 클래스가 없는 모듈. 첫 클래스가 생기면 지운다. */
 private val MODULES_WITHOUT_CLASS = setOf("booking", "place")

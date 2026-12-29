@@ -164,8 +164,8 @@ internal data class CreateBookingResponse(/* 응답 값 */) {
 
 ### 만들기
 
-- ID는 저장하기 전에 애플리케이션이 UUIDv7로 만든다. 시퀀스, IDENTITY, DB의 UUID 함수나 기본값은 쓰지 않는다. SQL의 `nextval`이나 기본값은 ArchUnit으로 찾기 어려우므로 리뷰에서 확인한다. 이미 저장된 행의 ID를 바꾼 V6 마이그레이션만 예외다.
-- 만드는 코드는 common의 `generateUuid()` 하나뿐이다. 실험 기능인 `Uuid.generateV7()`의 사용 동의(`@OptIn`)도 그 파일에만 둔다.
+- ID는 저장하기 전에 애플리케이션이 UUIDv7로 만든다. 시퀀스, IDENTITY, DB의 UUID 함수나 기본값은 쓰지 않는다. `@GeneratedValue`는 자동으로 찾고(ARCH-27), SQL의 `nextval`이나 기본값은 ArchUnit으로 찾기 어려우므로 리뷰에서 확인한다. 이미 저장된 행의 ID를 바꾼 V6 마이그레이션만 예외다.
+- 만드는 코드는 common의 `generateUuid()` 하나뿐이다(ARCH-28). 실험 기능인 `Uuid.generateV7()`의 사용 동의(`@OptIn`)도 그 파일에만 둔다.
 - 유스케이스가 `BookingId.generate()`처럼 ID 클래스의 함수를 부른다. 도메인 객체는 만들어진 ID를 받기만 한다. `generate()`는 다른 모듈에서 부르지 못하게 `internal`로 선언한다.
 - 이력의 ID는 참조하는 곳이 없으므로 ID 클래스를 만들지 않고, 저장 어댑터가 `generateUuid()`로 만든다.
 - 외부에서 정해진 ID는 그대로 쓴다. 지금은 장소 ID(`RM-101`)뿐이다.

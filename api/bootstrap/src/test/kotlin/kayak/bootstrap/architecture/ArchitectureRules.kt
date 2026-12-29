@@ -27,6 +27,7 @@ private const val WEB_DTO = "kayak.*.adapter.web.dto.."
 private const val SPRING_SECURITY = "org.springframework.security.."
 
 private const val ENTITY = "jakarta.persistence.Entity"
+private const val GENERATED_VALUE = "jakarta.persistence.GeneratedValue"
 private const val REST_CONTROLLER = "org.springframework.web.bind.annotation.RestController"
 private const val SPRING_DATA_REPOSITORY = "org.springframework.data.repository.Repository"
 private val TRANSACTIONAL = listOf(
@@ -46,6 +47,13 @@ private val SHARED_DOMAIN_TYPES = setOf(
     "kayak.place.domain.PlaceId",
     "kayak.place.domain.BookingTerms",
     "kayak.place.domain.OperatingHours",
+)
+
+/** 새 ID를 만드는 함수가 있는 파일. 이유는 docs/adr/0012_APPLICATION_GENERATED_ID.md에 있다. */
+private const val UUID_GENERATOR = "kayak.common.GenerateUuidKt"
+private val UUID_FUNCTIONS = mapOf(
+    "kotlin.uuid.Uuid\$Companion" to setOf("random", "generateV4", "generateV7", "generateV7NonMonotonicAt"),
+    "java.util.UUID" to setOf("randomUUID"),
 )
 
 private val USE_CASE_DATA_SUFFIXES = listOf("Command", "Query", "Result")
@@ -298,6 +306,19 @@ val dataClassesHaveTheirOwnFile: ArchRule =
 val springSecurityIsLimited: ArchRule =
     noClasses().that().resideInAPackage("kayak..").and().resideOutsideOfPackages(*SECURITY_PACKAGES)
         .should().dependOnClassesThat().resideInAPackage(SPRING_SECURITY)
+
+val idsAreNotGeneratedByDatabase: ArchRule =
+    noClasses().that().resideInAPackage("kayak..")
+        .should().dependOnClassesThat().haveFullyQualifiedName(GENERATED_VALUE)
+
+val uuidsAreGeneratedOnlyInCommon: ArchRule =
+    classes().that().resideInAPackage("kayak..").and().doNotHaveFullyQualifiedName(UUID_GENERATOR).should(
+        satisfy("UUID를 직접 만들지 않는다") { origin ->
+            origin.accessesFromSelf
+                .filter { it.target.name in UUID_FUNCTIONS[it.target.owner.name].orEmpty() }
+                .map { it.description }
+        },
+    )
 
 private val SETTER = Regex("set[^a-z].*")
 

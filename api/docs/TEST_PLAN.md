@@ -13,7 +13,7 @@
 | 단위 | 각 모듈 | 도메인 규칙. Spring과 DB 없이 실행 |
 | 통합 | `bootstrap` | API부터 DB까지의 동작과 권한. Testcontainers 사용 |
 | 동시성 | `bootstrap` | 여러 트랜잭션의 경합. 실제 PostgreSQL에서 실행 |
-| 아키텍처 | `bootstrap` | ArchUnit으로 검사하는 의존성 |
+| 아키텍처 | `bootstrap` | ArchUnit으로 검사하는 의존성, 이름, 클래스 형태 |
 
 - compose와 Testcontainers는 같은 PostgreSQL 이미지 태그를 쓴다. 버전은 [ARCHITECTURE.md](ARCHITECTURE.md#10-라이브러리-버전)가 원본이다.
 - `Clock`을 테스트용으로 바꿔 시각을 고정한다. 잠금을 기다리는 동안 시각을 옮겨, 기다린 뒤의 시각으로 판단하는지 확인한다.
@@ -36,7 +36,7 @@
 | BR-07 | ○ | ○ | | | TC-07, TC-20 |
 | BR-08 | ○ | ○ | | | TC-20, TC-27, TC-31 |
 | BR-09 | ○ | ○ | | | TC-09 |
-| BR-10 | ○ | ○ | ○ | ARCH-09 | TC-01, TC-05, TC-08, TC-21, TC-23, TC-33 |
+| BR-10 | ○ | ○ | ○ | ARCH-09, ARCH-23 | TC-01, TC-05, TC-08, TC-21, TC-23, TC-33 |
 | BR-11 | ○ | ○ | | | TC-21 |
 | BR-12 | ○ | ○ | ○ | | TC-01, TC-04, TC-06, TC-11, TC-13, TC-14, TC-17, TC-22, TC-28, TC-36 |
 | BR-13 | ○ | ○ | ○ | | TC-05, TC-25 |
@@ -83,14 +83,29 @@
 |---|---|---|
 | ARCH-01 | domain은 `java`, `kotlin`, `org.jetbrains.annotations`, domain 패키지, common만 참조한다(허용 목록) | domain 클래스에 `@Component`를 붙인다 |
 | ARCH-02 | application은 adapter, JPA, 웹 기술을 참조하지 않는다. Spring은 `stereotype`과 `transaction.annotation`만 쓴다 | 서비스가 `EntityManager`를 받는다 |
-| ARCH-03 | `adapter.in`과 `adapter.out`은 서로 참조하지 않는다 | 컨트롤러가 JPA 엔티티를 반환한다 |
-| ARCH-04 | 다른 애그리거트의 adapter와 `port.out`을 참조하지 않는다 | `internal`을 잠시 빼고 booking에서 place의 엔티티를 쓴다 |
+| ARCH-03 | `adapter.persistence`와 나머지 adapter 패키지(`web`, `scheduler`, `startup`)는 서로 참조하지 않는다 | 컨트롤러가 JPA 엔티티를 반환한다 |
+| ARCH-04 | 다른 애그리거트의 adapter와 `application.port`를 참조하지 않는다 | `internal`을 잠시 빼고 booking에서 place의 엔티티를 쓴다 |
 | ARCH-05 | 다른 애그리거트의 domain은 ARCHITECTURE.md 2장의 허용 타입만 참조한다 | booking에서 `Place`를 쓴다 |
 | ARCH-06 | common은 Spring과 JPA를 참조하지 않는다 | common 클래스에 `@Component`를 붙인다 |
 | ARCH-07 | domain, application, adapter의 의존 방향을 지킨다 | domain에서 application의 서비스를 쓴다 |
 | ARCH-08 | JPA 엔티티는 `data class`가 아니다(`copy`, `component1` 메서드가 없다) | 엔티티를 `data class`로 바꾼다 |
 | ARCH-09 | bootstrap 밖에서 `Instant.now()`, `LocalDate.now()`, `Clock.system*()`을 부르지 않는다(BR-10) | 서비스에서 `Instant.now()`를 부른다 |
+| ARCH-10 | `application.port`의 인터페이스는 이름이 `Repository`로 끝난다 | `BookingRepository`를 `BookingStore`로 바꾼다 |
+| ARCH-11 | 포트를 구현한 클래스는 `adapter.persistence`에 있고 이름이 `PersistenceAdapter`로 끝난다 | `BookingPersistenceAdapter`를 `BookingStoreAdapter`로 바꾼다 |
+| ARCH-12 | `@Entity` 클래스는 `JpaEntity`, Spring Data 인터페이스는 `JpaRepository`로 끝난다 | `BookingJpaEntity`를 `BookingEntity`로 바꾼다 |
+| ARCH-13 | `@RestController` 클래스는 이름이 `Controller`로 끝난다 | `BookingController`를 `BookingApi`로 바꾼다 |
+| ARCH-14 | booking, place, member에서 `UseCase`, `Command`, `Query`, `Result`로 끝나는 클래스는 application에, `Request`, `Response`로 끝나는 클래스는 `adapter.web`에 있다 | `CreateBookingRequest`를 application으로 옮긴다 |
+| ARCH-15 | 클래스 이름이 `Impl`, `Manager`, `Helper`, `Util`로 끝나지 않는다 | `BookingHelper`를 만든다 |
+| ARCH-16 | `UseCase`로 끝나는 타입은 인터페이스가 아니고 공개 함수가 `execute` 하나다 | 유스케이스에 공개 함수를 하나 더 만든다 |
+| ARCH-17 | 유스케이스는 다른 유스케이스를 참조하지 않는다 | `CreateBookingUseCase`가 다른 유스케이스를 주입받는다 |
+| ARCH-18 | booking, place, member에서 `@Transactional`은 유스케이스의 `execute`에만 붙인다 | 컨트롤러에 `@Transactional`을 붙인다 |
+| ARCH-19 | `Command`, `Query`, `Result`로 끝나는 클래스는 `data class`다(`component1` 메서드가 있다) | `CreateBookingCommand`를 일반 클래스로 바꾼다 |
+| ARCH-20 | `Result`의 필드 타입에 애그리거트가 없다. `List` 같은 제네릭 안도 본다. JPA 엔티티는 ARCH-02가 막는다 | `CreateBookingResult`에 `Booking`을 담는다 |
+| ARCH-21 | 컨트롤러 함수의 파라미터와 반환 타입에 `Command`, `Query`, `Result`가 없다 | 컨트롤러가 `CreateBookingResult`를 반환한다 |
+| ARCH-22 | domain 클래스에 공개 setter가 없다 | `Booking`의 상태를 공개 `var`로 바꾼다 |
+| ARCH-23 | domain은 `java.time.Clock`을 참조하지 않는다 | `Booking`의 함수가 `Clock`을 받는다 |
 
+- ARCH-10~23의 규칙은 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)가 원본이다.
 - 규칙마다 위의 방법으로 위반해 **그 검사가 실제로 실패하는지** 확인한다. 확인용 코드는 커밋하지 않고, 결과는 PR의 "테스트"에 적는다.
 - 위반을 넣어도 통과하면 JDK 25와 Kotlin으로 컴파일한 클래스를 읽지 못했거나 대상 패키지가 틀린 것이다. 검사한 클래스가 모듈마다 1개 이상인지도 확인한다.
 - ArchUnit은 대상이 없는 규칙을 실패로 처리한다. 뼈대에 아직 없는 계층은 임시로 빈 대상을 허용하고, 첫 클래스가 생길 때 되돌린다.
@@ -107,6 +122,7 @@
 | INF-03 | 엔티티 클래스와 속성이 `final`이 아니고, `getReference`가 조회 없이 프록시를 반환한다 | 통합 |
 | INF-04 | compose로 첫 실행, 재시작, DB 볼륨만 없음, `secrets` 볼륨만 없음의 네 상황이 ADR 0006의 표와 같다. api 컨테이너의 사용자가 비밀값을 읽는다 | 수동 |
 | INF-05 | CSRF 토큰 없이 로그인, 신청, 로그아웃하면 403이다. 로그인 뒤 받은 새 토큰으로는 성공한다. 세션 쿠키는 `HttpOnly`와 `SameSite=Lax`다 | 통합 |
+| INF-06 | 조회한 엔티티에 `apply()`로 값을 반영해 저장하면 INSERT 없이 같은 행이 수정되고, 버전은 읽은 값에서 1만 오른다. `toDomain()`으로 바꾼 애그리거트의 버전은 저장된 값과 같다 | 통합 |
 
 ADR 0003의 핵심 시나리오는 TC-01, TC-04, TC-11~TC-14로 다시 확인한다.
 

@@ -1,0 +1,106 @@
+# 코드 규칙
+
+백엔드 코드의 패키지, 엔티티 변환, 이름과 계층별 작성 규칙을 정한다. 모듈과 패키지의 전체 구조는 [ARCHITECTURE.md 2장](ARCHITECTURE.md#2-모듈과-패키지), 용어의 영어 이름은 [용어집](../../docs/DOMAIN_RULES.md#용어집)이 원본이다.
+
+ARCH 번호가 있는 규칙은 [ArchUnit으로 검사](TEST_PLAN.md#아키텍처-검사)한다. 나머지는 리뷰에서 확인한다.
+
+## 1. 패키지
+
+- adapter는 방향이 아니라 기술 이름으로 나눈다. 예: `adapter/web`, `adapter/persistence`. `in`은 Kotlin 예약어라 패키지 이름에 쓰면 매번 백틱이 필요하다.
+- 포트는 `application/port`에 둔다. 나가는 방향만 있으므로 `in`과 `out`으로 나누지 않는다.
+
+## 2. JPA 엔티티 변환
+
+분리한 이유와 버전 전달은 [ADR 0008](../../docs/adr/0008_DOMAIN_ENTITY_SEPARATION.md)에 있다.
+
+변환은 JPA 엔티티 클래스 안에 둔다. 별도 Mapper나 확장 함수를 만들지 않는다. 필드와 변환 코드가 붙어 있어야 필드를 추가할 때 빠뜨리기 어렵다.
+
+| 함수 | 쓰는 경우 |
+|---|---|
+| `toDomain()` | 엔티티를 애그리거트로 바꾼다 |
+| `from()` (`companion object`) | **새 애그리거트를 저장할 때만** 엔티티를 만든다 |
+| `apply()` | 수정할 때, 조회한 엔티티에 애그리거트의 값을 반영한다 |
+
+```kotlin
+// 구조만 보여주는 예시. 필드는 생략했다.
+@Entity
+internal class BookingJpaEntity(/* 컬럼 */) {
+    fun toDomain(): Booking = Booking.restore(/* 저장된 값과 버전 */)
+
+    fun apply(booking: Booking) {
+        // 바뀔 수 있는 값만 옮긴다. ID와 버전은 옮기지 않는다.
+    }
+
+    companion object {
+        fun from(booking: Booking): BookingJpaEntity = BookingJpaEntity(/* 새 예약의 값 */)
+    }
+}
+```
+
+- 수정할 때 `from()`으로 새 엔티티를 만들지 않는다. 조회한 버전을 잃어 충돌을 찾지 못하거나 불필요한 조회와 저장이 생긴다. 버전이 유지되는지는 [INF-06](TEST_PLAN.md#기반-확인)으로 확인한다.
+- 도메인에는 저장된 값을 되살리는 복원 함수를 두고 `internal`로 선언한다. 다른 모듈이 규칙 검사를 건너뛰고 애그리거트를 만들지 못하게 한다.
+- 신청할 때만 적용하는 규칙은 복원할 때 검사하지 않는다. 검사하면 시작 시각이 지난 예약이나 설정이 바뀐 장소의 예약을 읽지 못한다.
+- 도메인은 JPA 엔티티를 알지 못한다(ARCH-01). 변환 함수는 모두 엔티티 쪽에 있다.
+
+## 3. 클래스 이름
+
+`{행위}`는 [USE_CASES.md 1장](USE_CASES.md#1-유스케이스)의 코드 이름을 대문자로 시작해 쓴다. 예약 신청은 `CreateBooking`이다. 도메인 함수는 대상을 붙이지 않고 용어집의 행위 이름을 쓴다. 예: `ApproveBookingUseCase`가 `Booking.approve()`를 부른다.
+
+| 대상 | 이름 | 예 | 검사 |
+|---|---|---|---|
+| 애그리거트, 값 객체 | 접미사 없음 | `Booking`, `BookingPeriod` | |
+| 유스케이스 | `{행위}UseCase` | `CreateBookingUseCase` | ARCH-14 |
+| 유스케이스 입력 | `{행위}Command` 또는 `{행위}Query` | `CreateBookingCommand`, `SearchPlacesQuery` | ARCH-14 |
+| 유스케이스 출력 | `{행위}Result` | `CreateBookingResult` | ARCH-14 |
+| 포트 | `{애그리거트}Repository` | `BookingRepository` | ARCH-10 |
+| 조회 전용 포트 | `{애그리거트}QueryRepository` | `BookingQueryRepository` | ARCH-10 |
+| 포트 구현체 | `{애그리거트}PersistenceAdapter` | `BookingPersistenceAdapter` | ARCH-11 |
+| 조회 전용 포트 구현체 | `{애그리거트}QueryPersistenceAdapter` | `BookingQueryPersistenceAdapter` | ARCH-11 |
+| Spring Data 인터페이스 | `{애그리거트}JpaRepository` | `BookingJpaRepository` | ARCH-12 |
+| JPA 엔티티 | `{애그리거트}JpaEntity` | `BookingJpaEntity` | ARCH-12 |
+| 컨트롤러 | `{대상}Controller` | `BookingController` | ARCH-13 |
+| 관리자용 컨트롤러 | `Admin{대상}Controller` | `AdminBookingController` | ARCH-13 |
+| 웹 요청, 응답 | `{행위}Request`, `{행위}Response` | `CreateBookingRequest` | ARCH-14 |
+| 오류 코드 | `{애그리거트}ErrorCode` | `BookingErrorCode` | |
+
+- `Impl`, `Manager`, `Helper`, `Util`은 쓰지 않는다. 무슨 일을 하는지 드러나지 않는다(ARCH-15).
+- ArchUnit은 접미사와 위치만 검사한다. 앞부분이 맞는 행위나 애그리거트인지, 관리자용에 `Admin`이 붙었는지는 리뷰에서 확인한다.
+
+## 4. 테스트 이름
+
+| 대상 | 이름 | 예 |
+|---|---|---|
+| 테스트 클래스 | `{대상}Test` | `BookingPeriodTest` |
+| 동시성 테스트 클래스 | `{대상}ConcurrencyTest` | `CreateBookingConcurrencyTest` |
+
+테스트 함수 이름에는 BR 번호와 상황을 한국어로 적는다. JVM에서는 백틱 안에도 `:`, `.`, `/` 등을 쓸 수 없으므로 번호 뒤는 띄어쓰기로 구분한다.
+
+```kotlin
+@Test
+fun `BR-12 맞닿은 예약은 함께 예약할 수 있다`() { /* ... */ }
+```
+
+## 5. 도메인
+
+- 상태는 `approve()`처럼 의미 있는 이름의 함수로만 바꾼다. 밖에서 값을 직접 바꾸면 규칙 검사를 건너뛴다(ARCH-22).
+- 현재 시각은 파라미터로 받고 `Clock`이나 시스템 시각을 읽지 않는다. 한 요청은 한 시각으로 판단해야 한다(BR-10, ARCH-09, ARCH-23).
+- 규칙 위반은 `{애그리거트}ErrorCode`를 담은 `DomainException`으로 알린다. 코드는 [USE_CASES.md 3장](USE_CASES.md#3-오류)을 따른다.
+
+## 6. 유스케이스
+
+- 유스케이스 하나에 클래스 하나를 두고, 공개 함수는 `execute` 하나다. booking, place, member에서는 `USE_CASES.md`의 번호와 클래스가 하나씩 대응한다(ARCH-16). 로그인처럼 bootstrap이 맡는 유스케이스는 Spring Security가 처리하므로 이 대응에서 뺀다.
+- 유스케이스의 인터페이스는 만들지 않는다. 구현이 하나뿐이다. 인터페이스는 포트에만 둔다(ARCH-16).
+- 트랜잭션은 `execute`에서 시작한다. 잠금부터 저장까지 한 트랜잭션이어야 한다(ARCH-18).
+- `execute`에는 조회, 도메인 호출, 저장의 흐름만 업무 순서대로 적는다. 업무 규칙은 도메인에 둔다.
+- 잠금 순서와 시각을 읽는 시점은 `execute`에서 보여야 한다. 다른 클래스에 숨으면 [순서](ARCHITECTURE.md#6-트랜잭션과-잠금)가 틀려도 알아채기 어렵다.
+- 길어지면 `private` 함수로 나눈다. 별도 클래스는 여러 유스케이스가 함께 쓸 때만 만든다.
+- 다른 유스케이스를 호출하지 않는다. 트랜잭션과 잠금 순서가 섞인다(ARCH-17).
+- Command, Query, Result는 `data class`로 만든다(ARCH-19). 돌려줄 값이 없으면 Result를 만들지 않는다.
+- Result에 도메인 객체나 JPA 엔티티를 그대로 담지 않는다. 내부 구조가 응답까지 퍼지고, 숨겨야 할 값이 드러날 수 있다(BR-04, ARCH-20). ArchUnit은 애그리거트와 JPA 엔티티만 찾으므로 값 객체는 리뷰에서 확인한다.
+
+## 7. 어댑터
+
+- 컨트롤러는 요청 변환, 유스케이스 호출, 응답 변환만 한다.
+- 웹 요청과 응답은 Command, Query, Result와 따로 만든다. API 형식과 유스케이스를 따로 바꿀 수 있다(ARCH-21).
+- 업무 규칙을 넣거나 트랜잭션을 시작하지 않는다(ARCH-18).
+- 클래스는 `internal`로 선언한다. 이유는 [ADR 0002](../../docs/adr/0002_MODULE_STRUCTURE.md)에 있다. 바이트코드로는 구분되지 않으므로 리뷰에서 확인한다.

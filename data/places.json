@@ -1,0 +1,79 @@
+[
+  {
+    "id": "RM-101",
+    "name": "아폴로",
+    "building": "본관",
+    "floor": 3,
+    "capacity": 6,
+    "amenities": ["MONITOR", "WHITEBOARD", "VIDEO_CONF"],
+    "operatingHours": {
+      "start": "08:00",
+      "end": "20:00"
+    },
+    "maxBookingMinutes": 120,
+    "requiresApproval": false,
+    "status": "ACTIVE",
+    "note": null
+  },
+  {
+    "id": "RM-102",
+    "name": "제우스 (대회의실)",
+    "building": "본관",
+    "floor": 3,
+    "capacity": 20,
+    "amenities": ["PROJECTOR", "MICROPHONE", "VIDEO_CONF", "WHITEBOARD"],
+    "operatingHours": {
+      "start": "09:00",
+      "end": "18:00"
+    },
+    "maxBookingMinutes": 240,
+    "requiresApproval": true,
+    "status": "ACTIVE",
+    "note": "외부 미팅 및 전사 행사 우선 배정"
+  },
+  {
+    "id": "RM-201",
+    "name": "포커스 부스 A",
+    "building": "본관",
+    "floor": 5,
+    "capacity": 2,
+    "amenities": [],
+    "operatingHours": {
+      "start": "00:00",
+      "end": "24:00"
+    },
+    "maxBookingMinutes": 60,
+    "requiresApproval": false,
+    "status": "ACTIVE",
+    "note": "간단한 화상 통화 및 1:1 미팅용"
+  },
+  {
+    "id": "RM-202",
+    "name": "아테나",
+    "building": "본관",
+    "floor": 5,
+    "capacity": 8,
+    "amenities": ["MONITOR", "WHITEBOARD"],
+    "operatingHours": {
+      "start": "09:00",
+      "end": "19:00"
+    },
+    "maxBookingMinutes": null,
+    "requiresApproval": false,
+    "status": "MAINTENANCE",
+    "note": "음향 장비 교체 작업 중"
+  },
+  {
+    "id": "RM-301",
+    "name": "오리온",
+    "building": "별관",
+    "floor": 2,
+    "capacity": 10,
+    "amenities": ["MONITOR", "VIDEO_CONF"],
+    "operatingHours": null,
+    "maxBookingMinutes": 180,
+    "requiresApproval": false,
+    "status": "ACTIVE",
+    "note": "24시간 개방"
+  }
+]

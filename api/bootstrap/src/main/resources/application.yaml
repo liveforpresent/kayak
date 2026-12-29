@@ -14,6 +14,9 @@ spring:
     hibernate:
       ddl-auto: validate
 
+# 실행 폴더 기준의 경로. compose가 저장소의 data 폴더를 연결한다.
+places-file: data/places.json
+
 server:
   servlet:
     session:

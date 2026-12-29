@@ -27,9 +27,11 @@ class JpaEntityTest(private val entityManagerFactory: EntityManagerFactory) {
     fun `INF-03 getReference는 조회하지 않고 프록시를 반환한다`() {
         entityManagerFactory.createEntityManager().use { entityManager ->
             // 없는 ID라서 조회했다면 예외가 난다.
-            val reference = entityManager.getReference(entities.getValue("MemberJpaEntity"), -1L)
-
-            assertFalse(Hibernate.isInitialized(reference))
+            val missingIds = mapOf("MemberJpaEntity" to -1L, "PlaceJpaEntity" to "none")
+            assertEquals(entities.keys, missingIds.keys)
+            for ((entity, id) in missingIds) {
+                assertFalse(Hibernate.isInitialized(entityManager.getReference(entities.getValue(entity), id)), entity)
+            }
         }
     }
 }

@@ -48,6 +48,17 @@ docker compose up -d --wait --build
 docker compose exec api cat secrets/account-password
 ```
 
+## 장소 데이터
+
+장소는 `data/places.json`에 있고 api가 시작할 때 읽는다. 새 장소를 추가하려면 파일을 고치고 api를 다시 시작한다.
+
+```
+docker compose restart api
+```
+
+- 이미 저장된 장소는 파일을 고쳐도 바뀌지 않는다.
+- 값이 잘못된 장소는 제외된다. 이유는 `docker compose logs api`에서 확인한다.
+
 ## 테스트
 
 `api` 폴더에서 실행한다. DB 테스트는 Testcontainers로 PostgreSQL을 띄운다.

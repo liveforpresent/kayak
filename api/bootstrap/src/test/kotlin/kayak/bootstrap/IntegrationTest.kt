@@ -8,7 +8,11 @@ import org.springframework.test.context.TestConstructor
 /** 실제 PostgreSQL과 서버로 실행하는 통합 테스트. Docker가 필요하다. */
 @Target(AnnotationTarget.CLASS)
 @Tag("db")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    // 실제로 배포하는 장소 데이터를 불러온다. 경로는 build.gradle.kts가 넘긴다.
+    properties = ["places-file=\${kayak.places-file}"],
+)
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 @Import(PostgresConfiguration::class, TestAccountsConfiguration::class)
 annotation class IntegrationTest

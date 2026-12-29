@@ -4,7 +4,7 @@ name: kayak
 x-postgres-image: &postgres-image postgres:18.7-alpine3.25
 
 services:
-  # DB 비밀번호를 한 번 만들고 종료한다. 이미 있으면 그대로 둔다(docs/adr/0006_SECRETS_AND_ACCOUNTS.md).
+  # DB와 초기 계정의 비밀번호를 한 번 만들고 종료한다. 이미 있으면 그대로 둔다(docs/adr/0006_SECRETS_AND_ACCOUNTS.md).
   secrets-init:
     image: *postgres-image
     network_mode: none

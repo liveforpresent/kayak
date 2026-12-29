@@ -10,7 +10,7 @@
 
 | 종류 | 위치 | 확인하는 것 |
 |---|---|---|
-| 단위 | 각 모듈 | 도메인 규칙. Spring과 DB 없이 실행 |
+| 단위 | 각 모듈 | 도메인 규칙과 DB 없이 확인할 수 있는 조건. Spring과 DB 없이 실행 |
 | 통합 | `bootstrap` | API부터 DB까지의 동작과 권한. Testcontainers 사용 |
 | 동시성 | `bootstrap` | 여러 트랜잭션의 경합. 실제 PostgreSQL에서 실행 |
 | 아키텍처 | `bootstrap` | ArchUnit으로 검사하는 의존성, 이름, 클래스 형태 |

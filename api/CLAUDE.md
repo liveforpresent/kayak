@@ -3,7 +3,7 @@
 공통 규칙은 루트 `CLAUDE.md`를 따른다. 구조는 `api/docs/ARCHITECTURE.md`, 결정 이유는 `docs/adr/`를 따른다.
 
 - 스택: Kotlin 2.4.21, JDK 25, Spring Boot 4.2.1, Gradle 9.7.0, PostgreSQL 18.7, Flyway, Testcontainers, ArchUnit
-- 모듈: `booking`(예약 규칙과 예약이 필요한 조회), `place`(장소 설정), `member`(계정과 역할), `common`(공통 오류 타입), `bootstrap`(실행, 보안, 통합 테스트)
+- 모듈: `booking`(예약 규칙과 예약이 필요한 조회), `place`(장소 설정), `member`(계정, 역할, 인증), `common`(공통 오류 타입), `bootstrap`(실행, 공통 오류 처리, 통합 테스트)
 - 모듈 의존은 booking → place → member, booking → member만 허용한다. 모든 모듈은 common을, bootstrap은 모든 모듈을 참조할 수 있다.
 - 모듈 안은 adapter → application → domain 방향이다. 어댑터는 `internal`로 선언하고, 다른 애그리거트는 application을 거쳐 접근한다.
 - 잠금은 예약자 → 장소 → 예약(ID순)으로 얻고, 현재 시각은 그 뒤에 한 번만 읽는다. 잠그기 전에 엔티티를 읽지 않는다.

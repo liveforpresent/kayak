@@ -90,7 +90,8 @@ fun `BR-12 맞닿은 예약은 함께 예약할 수 있다`() { /* ... */ }
 
 유스케이스마다 클래스를 나누는 이유는 [ADR 0011](../../docs/adr/0011_USE_CASE_CLASSES.md)에 있다.
 
-- 유스케이스 하나에 클래스 하나를 두고, 공개 함수는 `execute` 하나다(ARCH-16). booking, place, member에서는 `USE_CASES.md`의 번호와 클래스가 하나씩 대응한다. bootstrap이 맡는 로그인, 로그아웃, 초기 계정은 Spring Security와 시작 작업이 처리하므로 이 대응에서 뺀다.
+- 유스케이스 하나에 클래스 하나를 두고, 공개 함수는 `execute` 하나다(ARCH-16). booking, place, member에서는 `USE_CASES.md`의 번호와 클래스가 하나씩 대응한다.
+- 유스케이스 클래스를 만들지 않는 예외는 로그인과 로그아웃뿐이다. Spring Security가 처리한다. 로그인할 때의 계정 조회만 어댑터가 포트를 직접 쓴다. 이유는 [ADR 0005](../../docs/adr/0005_AUTHENTICATION.md)에 있다.
 - 조회도 처리와 똑같이 나눈다. `BookingService`처럼 여러 기능을 모은 클래스는 만들지 않는다.
 - 유스케이스의 인터페이스는 만들지 않는다(ARCH-16). 구현이 하나뿐이다. 인터페이스는 포트에만 둔다.
 - 트랜잭션은 `execute`에서 시작한다. 잠금부터 저장까지 한 트랜잭션이어야 한다(ARCH-18).
@@ -115,7 +116,6 @@ fun `BR-12 맞닿은 예약은 함께 예약할 수 있다`() { /* ... */ }
 - 이름은 하는 일을 드러낸다. 예: `PlaceService`가 아니라 `PlaceLockService`
 - 여러 유스케이스에 중복된 코드가 업무 규칙이면 domain으로, 공통 처리면 이 클래스로 옮긴다.
 - 컨트롤러는 이 클래스를 호출하지 않는다. 컨트롤러가 application에서 참조하는 것은 `UseCase`, `Command`, `Query`, `Result`뿐이다(ARCH-24).
-- 예외로 `MemberService`는 bootstrap이 맡는 로그인과 초기 계정에만 쓴다.
 
 클래스를 나누는 기준, `USE_CASES.md`와의 대응, 생성자의 의존성, 중복 코드의 위치는 자동으로 검사할 수 없어 리뷰에서 확인한다.
 

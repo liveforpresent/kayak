@@ -3,28 +3,28 @@ package kayak.bootstrap.auth
 import kayak.bootstrap.ApiClient
 import kayak.bootstrap.IntegrationTest
 import kayak.bootstrap.TestAccounts
-import kayak.member.application.MemberService
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.springframework.beans.factory.SmartInitializingSingleton
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.test.web.server.LocalServerPort
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.crypto.password.PasswordEncoder
-import org.springframework.transaction.support.TransactionTemplate
 
 @IntegrationTest
 @ExtendWith(OutputCaptureExtension::class)
 class InitialMembersTest(
     @LocalServerPort private val port: Int,
-    private val initialMembers: InitialMembers,
-    private val members: MemberService,
+    // member 모듈의 internal 클래스라 이름으로 받는다.
+    @Qualifier("initialMembers") private val initialMembers: SmartInitializingSingleton,
     private val passwordEncoder: PasswordEncoder,
-    private val transaction: TransactionTemplate,
     private val jdbc: JdbcClient,
 ) {
     @AfterEach
@@ -64,22 +64,13 @@ class InitialMembersTest(
     @Test
     fun `추가하다 실패하면 계정을 하나도 남기지 않는다`() {
         jdbc.sql("DELETE FROM member").update()
-        var count = 0
-        val failing = object : PasswordEncoder by passwordEncoder {
-            override fun encode(rawPassword: CharSequence?): String? =
-                if (++count == 3) error("실패") else passwordEncoder.encode(rawPassword)
-        }
-
-        assertThrows(IllegalStateException::class.java) {
-            InitialMembers(members, failing, transaction, TestAccounts.password).afterSingletonsInstantiated()
-        }
-        assertEquals(emptyMap<String, Any>(), accounts())
-    }
-
-    @Test
-    fun `비밀번호가 없으면 시작하지 않는다`() {
-        assertThrows(IllegalStateException::class.java) {
-            InitialMembers(members, passwordEncoder, transaction, "").afterSingletonsInstantiated()
+        // member1은 세 번째로 추가된다.
+        jdbc.sql("ALTER TABLE member ADD CONSTRAINT reject_member1 CHECK (login_id <> 'member1')").update()
+        try {
+            assertThrows(DataIntegrityViolationException::class.java) { initialMembers.afterSingletonsInstantiated() }
+            assertEquals(emptyMap<String, Any>(), accounts())
+        } finally {
+            jdbc.sql("ALTER TABLE member DROP CONSTRAINT reject_member1").update()
         }
     }
 

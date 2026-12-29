@@ -34,10 +34,10 @@ flowchart TD
 
 | 모듈 | 역할 |
 |---|---|
-| `bootstrap` | 실행 클래스, 보안 설정, 공통 오류 처리, Flyway, `Clock`, 초기 계정. 통합·동시성·아키텍처 테스트 |
+| `bootstrap` | 실행 클래스, 공통 오류 처리, Flyway, `Clock`. 통합·동시성·아키텍처 테스트 |
 | `booking` | 예약 규칙, 예약 이력, 예약이 필요한 조회(빈 장소 검색, 장소 일정, 점검 영향 예약) |
 | `place` | 장소 설정과 점검 상태, 장소 이력, JSON 불러오기, 시간대 없는 장소 탐색 |
-| `member` | 계정과 역할, 예약자 행 잠금 |
+| `member` | 계정과 역할, 로그인과 보안 설정, 초기 계정, 예약자 행 잠금 |
 | `common` | 규칙 위반을 나타내는 `DomainException`, 오류 코드의 공통 형식 `ErrorCode`, 분류 `ErrorKind` |
 
 `build.gradle.kts`는 루트와 다섯 모듈에만 둔다. Spring Boot 플러그인과 실행 파일 생성은 `bootstrap`에만 적용한다. 패키지는 다음과 같고, 쓸 클래스가 없는 계층은 만들지 않는다.
@@ -48,15 +48,24 @@ kayak.booking
 ├── application                 # 유스케이스와 트랜잭션
 │   └── port                    # 저장소, 조회 전용 포트
 └── adapter
-    ├── web                     # 컨트롤러, 요청·응답 DTO
+    ├── web                     # 컨트롤러
+    │   └── dto                 # 요청과 응답
     ├── scheduler               # 만료 정리
     └── persistence             # JPA 엔티티, 저장소와 조회 구현
 kayak.place
 ├── domain                      # Place, OperatingHours, BookingTerms
 ├── application (port)
 └── adapter
-    ├── web
+    ├── web (dto)
     ├── startup                 # 장소 JSON 불러오기
+    └── persistence
+kayak.member
+├── domain                      # Member, MemberId, Role, Actor
+├── application (port)
+└── adapter
+    ├── security                # Spring Security 설정, 로그인 계정 조회, Actor 인자
+    ├── startup                 # 초기 계정 추가
+    ├── web (dto)
     └── persistence
 ```
 
@@ -69,7 +78,9 @@ kayak.place
 | member | `MemberId`, `Role`, `Actor`(ID와 역할) | 예약자와 처리자 |
 | place | `PlaceId`, `BookingTerms`, `OperatingHours` | 예약 판단에 필요한 장소 설정 |
 
-`Actor`는 bootstrap이 로그인 정보에서 만들어 컨트롤러 인자로 넣는다. booking과 place는 Spring Security를 참조하지 않는다.
+- `Actor`는 member의 `adapter/security`가 로그인 정보에서 만들어 컨트롤러 인자로 넣는다.
+- Spring Security는 member의 `adapter/security`와 `adapter/startup`(비밀번호 해시), bootstrap의 공통 오류 처리에서만 참조한다.
+- member의 domain에서 위 표에 없는 `Member`는 비밀번호 해시가 있어 `internal`로 선언한다. 다른 모듈이 쓰지 않는 유스케이스와 포트도 `internal`이다.
 
 관련 결정: [ADR 0002](../../docs/adr/0002_MODULE_STRUCTURE.md), [ADR 0008](../../docs/adr/0008_DOMAIN_ENTITY_SEPARATION.md)
 
@@ -282,8 +293,8 @@ sequenceDiagram
 
 | 확인 | 위치 |
 |---|---|
-| CSRF | bootstrap의 Spring Security. 로그인과 로그아웃을 포함해 상태를 바꾸는 모든 요청 |
-| 로그인 여부 | bootstrap의 Spring Security. 로그인과 상태 확인을 뺀 모든 경로 |
+| CSRF | member의 Spring Security. 로그인과 로그아웃을 포함해 상태를 바꾸는 모든 요청 |
+| 로그인 여부 | member의 Spring Security. 로그인과 상태 확인을 뺀 모든 경로 |
 | 역할(관리자 기능) | 유스케이스의 시작 부분. URL 규칙에만 의존하지 않음 |
 | 본인 여부, 본인 예약 승인 금지 | booking 도메인. `Actor`로 판단 |
 | 타인 예약의 공개 범위(BR-04) | booking 조회. 구성원용 결과 타입에는 제목, 목적, 인원, 상태 항목이 없음 |

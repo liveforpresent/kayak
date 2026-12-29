@@ -13,12 +13,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
  * 새 번호를 추가하지 않는다.
  */
 private val RULES_WITHOUT_TARGET = setOf(
-    "ARCH-01", "ARCH-02", "ARCH-03", "ARCH-04", "ARCH-05", "ARCH-07", "ARCH-08", "ARCH-10", "ARCH-11", "ARCH-12",
-    "ARCH-13", "ARCH-14", "ARCH-16", "ARCH-17", "ARCH-18", "ARCH-19", "ARCH-20", "ARCH-21", "ARCH-22", "ARCH-23",
+    "ARCH-14", "ARCH-16", "ARCH-17", "ARCH-19", "ARCH-20",
 )
 
 /** 아직 클래스가 없는 모듈. 첫 클래스가 생기면 지운다. */
-private val MODULES_WITHOUT_CLASS = setOf("booking", "place", "member")
+private val MODULES_WITHOUT_CLASS = setOf("booking", "place")
 
 /** 규칙의 내용과 일부러 위반하는 방법은 api/docs/TEST_PLAN.md의 "아키텍처 검사"에 있다. */
 @AnalyzeClasses(packages = ["kayak"], importOptions = [ImportOption.DoNotIncludeTests::class])

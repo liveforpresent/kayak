@@ -17,6 +17,7 @@ flowchart LR
 
 - 시작 순서: `secrets-init` 완료 → `db` 준비 → `api` 준비 → `web`
 - api는 Flyway → 초기 계정 추가 → 장소 JSON 불러오기(BR-06, BR-07)를 마쳐야 준비 상태가 된다. 하나라도 실패하면 종료한다.
+- 장소 JSON은 저장소의 `data/places.json`에 두고 api 컨테이너에 읽기 전용으로 연결한다. 이미지에 넣지 않으므로 파일을 고치고 다시 시작하면 반영된다(BR-06).
 - 호스트에는 web 포트만 `127.0.0.1`로 연다.
 - 관련 결정: [ADR 0005](../../docs/adr/0005_AUTHENTICATION.md), [ADR 0006](../../docs/adr/0006_SECRETS_AND_ACCOUNTS.md)
 

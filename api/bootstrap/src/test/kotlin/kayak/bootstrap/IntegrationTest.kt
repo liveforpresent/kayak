@@ -1,5 +1,6 @@
 package kayak.bootstrap
 
+import kayak.bootstrap.booking.BookingScenarioConfiguration
 import org.junit.jupiter.api.Tag
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -14,5 +15,11 @@ import org.springframework.test.context.TestConstructor
     properties = ["places-file=\${kayak.places-file}"],
 )
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-@Import(PostgresConfiguration::class, TestAccountsConfiguration::class)
+@Import(
+    PostgresConfiguration::class,
+    TestAccountsConfiguration::class,
+    TestClockConfiguration::class,
+    SqlRecorderConfiguration::class,
+    BookingScenarioConfiguration::class,
+)
 annotation class IntegrationTest

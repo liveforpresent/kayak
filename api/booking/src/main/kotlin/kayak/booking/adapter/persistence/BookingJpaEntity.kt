@@ -1,0 +1,70 @@
+package kayak.booking.adapter.persistence
+
+import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
+import jakarta.persistence.Id
+import jakarta.persistence.Table
+import jakarta.persistence.Version
+import kayak.booking.domain.Booking
+import kayak.booking.domain.BookingContent
+import kayak.booking.domain.BookingId
+import kayak.booking.domain.BookingPeriod
+import kayak.booking.domain.BookingStatus
+import kayak.member.domain.MemberId
+import kayak.place.domain.PlaceId
+import java.time.Instant
+
+@Entity
+@Table(name = "booking")
+internal class BookingJpaEntity(
+    @Id
+    var id: Long,
+    var placeId: String,
+    var bookerId: Long,
+    var startAt: Instant,
+    var endAt: Instant,
+    var originalEndAt: Instant,
+    var title: String,
+    var purpose: String,
+    var attendeeCount: Int,
+    @Enumerated(EnumType.STRING)
+    var status: BookingStatus,
+    var createdAt: Instant,
+) {
+    @Version
+    var version: Long? = null
+
+    fun toDomain(): Booking = Booking.restore(
+        BookingId(id),
+        PlaceId(placeId),
+        MemberId(bookerId),
+        BookingPeriod(startAt, endAt),
+        originalEndAt,
+        BookingContent.restore(title, purpose),
+        attendeeCount,
+        status,
+        createdAt,
+        checkNotNull(version),
+    )
+
+    fun apply(booking: Booking) {
+        status = booking.status
+    }
+
+    companion object {
+        fun from(booking: Booking): BookingJpaEntity = BookingJpaEntity(
+            booking.id.value,
+            booking.placeId.value,
+            booking.bookerId.value,
+            booking.period.startAt,
+            booking.period.endAt,
+            booking.originalEndAt,
+            booking.content.title,
+            booking.content.purpose,
+            booking.attendeeCount,
+            booking.status,
+            booking.createdAt,
+        )
+    }
+}

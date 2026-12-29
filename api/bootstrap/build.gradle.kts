@@ -16,6 +16,8 @@ dependencies {
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.springdoc.openapi.starter.webmvc.api)
     runtimeOnly(libs.flyway.database.postgresql)
+    // 요청 본문을 Kotlin 클래스로 읽고, 빠진 필수값을 오류로 처리한다.
+    runtimeOnly(libs.jackson.module.kotlin)
     runtimeOnly(libs.postgresql)
 
     testImplementation(libs.archunit.junit6)

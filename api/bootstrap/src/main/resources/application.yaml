@@ -9,6 +9,12 @@ spring:
     hikari:
       transaction-isolation: TRANSACTION_READ_COMMITTED
       connection-init-sql: SET lock_timeout = '3s'
+  jackson:
+    # 6.5를 6으로, "6"을 6으로 고쳐 받지 않는다.
+    deserialization:
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
   jpa:
     open-in-view: false
     hibernate:

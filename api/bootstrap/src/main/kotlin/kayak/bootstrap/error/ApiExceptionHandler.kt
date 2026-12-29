@@ -3,6 +3,7 @@ package kayak.bootstrap.error
 import kayak.common.DomainException
 import kayak.common.ErrorKind
 import org.slf4j.LoggerFactory
+import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
@@ -36,6 +37,13 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler(CsrfException::class)
     fun handleCsrf(exception: CsrfException): ProblemDetail =
         problem(HttpStatus.FORBIDDEN, "CSRF_TOKEN_INVALID", "CSRF 토큰이 없거나 맞지 않습니다.")
+
+    /** 교착과 잠금 대기 초과. 잠금 순서가 틀렸다는 신호일 수 있어 다시 시도하지 않고 로그를 남긴다(docs/adr/0003_BOOKING_CONCURRENCY.md). */
+    @ExceptionHandler(PessimisticLockingFailureException::class)
+    fun handleLockFailure(exception: PessimisticLockingFailureException): ProblemDetail {
+        log.error("잠금을 얻지 못함", exception)
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "TEMPORARILY_UNAVAILABLE", "요청이 몰려 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
+    }
 
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(exception: Exception): ProblemDetail {

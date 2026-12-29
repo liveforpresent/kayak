@@ -24,6 +24,12 @@ class ApiClient(private val port: Int) {
         POST(HttpRequest.BodyPublishers.ofString(form.entries.joinToString("&") { "${it.key}=${encode(it.value)}" }))
     }
 
+    fun postJson(path: String, json: String, csrfToken: String? = csrfToken()): ApiResponse = send(path) {
+        csrfToken?.let { header("X-XSRF-TOKEN", it) }
+        header("Content-Type", "application/json")
+        POST(HttpRequest.BodyPublishers.ofString(json))
+    }
+
     fun login(loginId: String, password: String = TestAccounts.password): ApiResponse =
         postForm("/api/auth/login", mapOf("username" to loginId, "password" to password))
 

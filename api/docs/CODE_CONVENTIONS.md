@@ -15,7 +15,8 @@ ARCH 번호가 있는 규칙은 [ArchUnit으로 검사](TEST_PLAN.md#아키텍�
 | `application/dto` | Command, Query, Result |
 | `application/port` | 포트. 나가는 방향만 있으므로 `in`과 `out`으로 나누지 않는다 |
 
-- 유스케이스별 폴더나 `command`, `query`, `result` 폴더로 더 나누지 않는다.
+- 유스케이스별 폴더나 `command`, `query`, `result` 폴더로 더 나누지 않는다(ARCH-14).
+- ArchUnit은 이름이 `UseCase`, `Command`, `Query`, `Result`로 끝나는 클래스의 위치만 검사한다. 루트와 dto에 그 밖의 클래스가 섞였는지는 리뷰에서 확인한다.
 
 ## 2. JPA 엔티티 변환
 

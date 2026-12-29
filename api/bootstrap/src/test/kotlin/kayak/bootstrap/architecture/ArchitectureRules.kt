@@ -17,6 +17,9 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 
 private const val DOMAIN = "kayak.*.domain.."
 private const val APPLICATION = "kayak.*.application.."
+// 하위 패키지로 더 나누지 않으므로 뒤에 `..`을 붙이지 않는다(api/docs/CODE_CONVENTIONS.md 1장).
+private const val USE_CASE = "kayak.*.application"
+private const val USE_CASE_DTO = "kayak.*.application.dto"
 private const val PORT = "kayak.*.application.port.."
 private const val ADAPTER = "kayak.*.adapter.."
 private const val PERSISTENCE = "kayak.*.adapter.persistence.."
@@ -158,14 +161,14 @@ val controllersAreNamedController: ArchRule =
     classes().that().areAnnotatedWith(REST_CONTROLLER)
         .should().haveSimpleNameEndingWith("Controller")
 
-val useCaseAndWebTypesAreInTheirLayer: ArchRule =
+val useCaseAndWebTypesAreInTheirPackage: ArchRule =
     classes().that(
         areInAggregateModules().and(
-            describe("유스케이스나 웹의 타입이다") { type -> type.expectedLayerByName() != null },
+            describe("유스케이스나 웹의 타입이다") { type -> type.expectedPackageByName() != null },
         ),
     ).should(
-        satisfy("이름에 맞는 계층에 있다") { type ->
-            val expected = type.expectedLayerByName()!!
+        satisfy("이름에 맞는 패키지에 있다") { type ->
+            val expected = type.expectedPackageByName()!!
             if (type.isIn(expected)) emptyList() else listOf("${type.name}이 ${expected}에 없다")
         },
     )
@@ -313,8 +316,9 @@ private fun JavaClass.isEntity(): Boolean = isAnnotatedWith(ENTITY)
 
 private fun JavaClass.isSpringDataRepository(): Boolean = isInterface && isAssignableTo(SPRING_DATA_REPOSITORY)
 
-private fun JavaClass.expectedLayerByName(): String? = when {
-    simpleName.endsWithAny(USE_CASE_DATA_SUFFIXES + "UseCase") -> APPLICATION
+private fun JavaClass.expectedPackageByName(): String? = when {
+    simpleName.endsWith("UseCase") -> USE_CASE
+    simpleName.endsWithAny(USE_CASE_DATA_SUFFIXES) -> USE_CASE_DTO
     simpleName.endsWithAny(WEB_DATA_SUFFIXES) -> WEB_DTO
     else -> null
 }

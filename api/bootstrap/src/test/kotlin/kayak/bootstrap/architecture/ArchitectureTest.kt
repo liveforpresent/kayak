@@ -82,7 +82,7 @@ class ArchitectureTest {
 
     @ArchTest
     fun `ARCH-14 유스케이스와 웹 타입의 위치를 지킨다`(classes: JavaClasses) =
-        verify("ARCH-14", useCaseAndWebTypesAreInTheirLayer, classes)
+        verify("ARCH-14", useCaseAndWebTypesAreInTheirPackage, classes)
 
     @ArchTest
     fun `ARCH-15 역할이 드러나지 않는 이름을 쓰지 않는다`(classes: JavaClasses) =

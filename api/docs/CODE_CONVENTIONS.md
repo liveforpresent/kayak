@@ -90,7 +90,8 @@ fun `BR-12 맞닿은 예약은 함께 예약할 수 있다`() { /* ... */ }
 
 유스케이스마다 클래스를 나누는 이유는 [ADR 0011](../../docs/adr/0011_USE_CASE_CLASSES.md)에 있다.
 
-- 유스케이스 하나에 클래스 하나를 두고, 공개 함수는 `execute` 하나다(ARCH-16). booking, place, member에서는 `USE_CASES.md`의 번호와 클래스가 하나씩 대응한다. bootstrap이 맡는 로그인, 로그아웃, 초기 계정은 Spring Security와 시작 작업이 처리하므로 이 대응에서 뺀다.
+- 유스케이스 하나에 클래스 하나를 두고, 공개 함수는 `execute` 하나다(ARCH-16). booking, place, member에서는 `USE_CASES.md`의 번호와 클래스가 하나씩 대응한다.
+- 유스케이스 클래스를 만들지 않는 예외는 로그인과 로그아웃뿐이다. Spring Security가 처리한다. 로그인할 때의 계정 조회만 어댑터가 포트를 직접 쓴다. 이유는 [ADR 0005](../../docs/adr/0005_AUTHENTICATION.md)에 있다.
 - 조회도 처리와 똑같이 나눈다. `BookingService`처럼 여러 기능을 모은 클래스는 만들지 않는다.
 - 유스케이스의 인터페이스는 만들지 않는다(ARCH-16). 구현이 하나뿐이다. 인터페이스는 포트에만 둔다.
 - 트랜잭션은 `execute`에서 시작한다. 잠금부터 저장까지 한 트랜잭션이어야 한다(ARCH-18).
@@ -101,7 +102,8 @@ fun `BR-12 맞닿은 예약은 함께 예약할 수 있다`() { /* ... */ }
 - 다른 유스케이스를 호출하지 않는다. 트랜잭션과 잠금 순서가 섞인다(ARCH-17).
 - 코드가 비슷하다는 이유만으로 두 유스케이스를 합치지 않는다. 잠금, 권한, 규칙이 다르면 따로 둔다.
 - Command, Query, Result는 `data class`로 만든다(ARCH-19). 돌려줄 값이 없으면 Result를 만들지 않는다.
-- Result에 도메인 객체나 JPA 엔티티를 그대로 담지 않는다. 내부 구조가 응답까지 퍼지고, 숨겨야 할 값이 드러날 수 있다(BR-04, ARCH-20). ArchUnit은 애그리거트와 JPA 엔티티만 찾으므로 값 객체는 리뷰에서 확인한다.
+- Result에 담을 수 있는 도메인 타입은 `MemberId` 같은 ID 값 클래스와 `Role` 같은 enum뿐이다. ID는 Response로 바꿀 때 기본 타입으로 풀어낸다.
+- 애그리거트와 그 밖의 도메인 객체, JPA 엔티티는 Result에 담지 않는다. 필요한 값만 꺼내 기본 타입으로 담는다. 예: `BookingPeriod` 대신 시작과 종료 시각. 그대로 담으면 내부 구조가 응답까지 퍼지고, 숨겨야 할 값이 드러날 수 있다(BR-04, ARCH-20). ArchUnit은 애그리거트와 JPA 엔티티만 찾으므로 그 밖의 도메인 객체는 리뷰에서 확인한다.
 
 ### 유스케이스가 아닌 application 클래스
 
@@ -115,7 +117,6 @@ fun `BR-12 맞닿은 예약은 함께 예약할 수 있다`() { /* ... */ }
 - 이름은 하는 일을 드러낸다. 예: `PlaceService`가 아니라 `PlaceLockService`
 - 여러 유스케이스에 중복된 코드가 업무 규칙이면 domain으로, 공통 처리면 이 클래스로 옮긴다.
 - 컨트롤러는 이 클래스를 호출하지 않는다. 컨트롤러가 application에서 참조하는 것은 `UseCase`, `Command`, `Query`, `Result`뿐이다(ARCH-24).
-- 예외로 `MemberService`는 bootstrap이 맡는 로그인과 초기 계정에만 쓴다.
 
 클래스를 나누는 기준, `USE_CASES.md`와의 대응, 생성자의 의존성, 중복 코드의 위치는 자동으로 검사할 수 없어 리뷰에서 확인한다.
 
@@ -125,3 +126,25 @@ fun `BR-12 맞닿은 예약은 함께 예약할 수 있다`() { /* ... */ }
 - 웹 요청과 응답은 Command, Query, Result와 따로 만든다. API 형식과 유스케이스를 따로 바꿀 수 있다(ARCH-21).
 - 업무 규칙을 넣거나 트랜잭션을 시작하지 않는다(ARCH-18).
 - 클래스는 `internal`로 선언한다. 이유는 [ADR 0002](../../docs/adr/0002_MODULE_STRUCTURE.md)에 있다. 바이트코드로는 구분되지 않으므로 리뷰에서 확인한다.
+
+### 요청, 응답과 유스케이스 입출력의 파일
+
+API가 늘어도 컨트롤러는 요청의 흐름만 보여주고, DTO의 변경을 따로 확인할 수 있게 한다.
+
+- 웹 요청과 응답은 컨트롤러 파일에 정의하지 않고 `adapter/web/dto`에 둔다(ARCH-14).
+- `Request`, `Response`, `Command`, `Query`, `Result`는 클래스 하나에 파일 하나를 만들고, 파일 이름은 클래스 이름과 같게 한다(ARCH-25).
+- 한 클래스에서만 쓰는 하위 항목은 그 클래스 안에 중첩해 선언할 수 있다.
+- 변환 함수는 웹 쪽에 둔다. Result를 바꾸는 `from()`은 Response의 `companion object`에, Command나 Query로 바꾸는 `toCommand()`, `toQuery()`는 Request 안에 둔다. 위치는 리뷰에서 확인한다.
+
+```kotlin
+// 구조만 보여주는 예시. 필드는 생략했다.
+internal data class CreateBookingRequest(/* 요청 값 */) {
+    fun toCommand(actor: Actor): CreateBookingCommand = CreateBookingCommand(/* ... */)
+}
+
+internal data class CreateBookingResponse(/* 응답 값 */) {
+    companion object {
+        fun from(result: CreateBookingResult): CreateBookingResponse = CreateBookingResponse(/* ... */)
+    }
+}
+```

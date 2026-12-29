@@ -17,8 +17,8 @@
 
 | 번호 | 이름 | 코드 이름 | 모듈 | 구분 | 권한 | REQ | BR | 중요도 | 순서 |
 |---|---|---|---|---|---|---|---|---|---|
-| UC-01 | 로그인 | `login` | bootstrap | 처리 | 누구나 | REQ-01 | BR-01 | 상 | 2 |
-| UC-02 | 로그아웃 | `logout` | bootstrap | 처리 | 로그인 | REQ-01 | BR-01 | 중 | 2 |
+| UC-01 | 로그인 | `login` | member | 처리 | 누구나 | REQ-01 | BR-01 | 상 | 2 |
+| UC-02 | 로그아웃 | `logout` | member | 처리 | 로그인 | REQ-01 | BR-01 | 중 | 2 |
 | UC-03 | 로그인한 사용자 확인 | `getCurrentMember` | member | 조회 | 로그인 | REQ-01, REQ-11 | BR-01 | 중 | 2 |
 | UC-04 | 예약 신청 | `createBooking` | booking | 처리 | 로그인 | REQ-04, REQ-10, REQ-12 | BR-01, BR-02, BR-10~23, BR-27, BR-37, BR-41 | 상 | 4 |
 | UC-05 | 예약 변경 | `changeBooking` | booking | 처리 | 예약자 | REQ-06, REQ-12 | BR-03, BR-10~13, BR-15~23, BR-27, BR-29~33, BR-38, BR-41, BR-42 | 상 | 8 |
@@ -38,7 +38,7 @@
 | UC-19 | 점검 영향 예약 | `listAffectedBookings` | booking | 조회 | 관리자 | REQ-09, REQ-11 | BR-27, BR-37, BR-39, BR-46, BR-47 | 중 | 9 |
 | UC-20 | 장소 설정 변경 | `changePlaceSettings` | place | 처리 | 관리자 | REQ-09, REQ-12 | BR-07, BR-08, BR-09, BR-37, BR-42 | 중 | 9 |
 | UC-21 | 장소 설정 이력 | `getPlaceHistory` | place | 조회 | 관리자 | REQ-09, REQ-11 | BR-08, BR-40 | 하 | 9 |
-| UC-22 | 초기 계정 추가 | `addInitialMembers` | bootstrap | 내부 | 시작할 때 | REQ-01, REQ-14 | BR-01 | 상 | 2 |
+| UC-22 | 초기 계정 추가 | `addInitialMembers` | member | 내부 | 시작할 때 | REQ-01, REQ-14 | BR-01 | 상 | 2 |
 | UC-23 | 장소 JSON 불러오기 | `importPlaces` | place | 내부 | 시작할 때 | REQ-02, REQ-12, REQ-14 | BR-06, BR-07 | 상 | 3 |
 | UC-24 | 승인 대기 만료 정리 | `expirePendingBookings` | booking | 내부 | 1분마다 | REQ-08, REQ-12 | BR-27, BR-40 | 중 | 6 |
 

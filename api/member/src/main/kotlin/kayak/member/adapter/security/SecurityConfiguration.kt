@@ -1,4 +1,4 @@
-package kayak.bootstrap.auth
+package kayak.member.adapter.security
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.annotation.Bean
@@ -15,7 +15,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver
 
 /** 서버 세션 인증. 이유는 docs/adr/0005_AUTHENTICATION.md에 있다. */
 @Configuration(proxyBeanMethods = false)
-class SecurityConfiguration {
+internal class SecurityConfiguration {
     @Bean
     fun passwordEncoder(): PasswordEncoder = PasswordEncoderFactories.createDelegatingPasswordEncoder()
 

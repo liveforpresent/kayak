@@ -124,6 +124,14 @@ class ArchitectureTest {
     fun `ARCH-24 컨트롤러는 application에서 유스케이스와 그 입출력만 참조한다`(classes: JavaClasses) =
         verify("ARCH-24", controllersUseOnlyUseCases, classes)
 
+    @ArchTest
+    fun `ARCH-25 요청과 응답과 유스케이스 입출력은 이름이 같은 파일에 하나씩 있다`(classes: JavaClasses) =
+        verify("ARCH-25", dataClassesHaveTheirOwnFile, classes)
+
+    @ArchTest
+    fun `ARCH-26 Spring Security는 허용한 패키지에서만 참조한다`(classes: JavaClasses) =
+        verify("ARCH-26", springSecurityIsLimited, classes)
+
     private fun verify(id: String, rule: ArchRule, classes: JavaClasses) {
         if (id !in RULES_WITHOUT_TARGET) {
             rule.check(classes)

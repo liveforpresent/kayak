@@ -15,6 +15,10 @@
 - web 컨테이너가 화면을 제공하고 `/api` 요청을 api로 넘긴다. 브라우저에는 한 주소로 보이므로 CORS를 설정하지 않는다. api와 DB의 포트는 호스트에 열지 않는다.
 - CSRF는 Spring Security의 `csrf { spa() }`로 막는다. 서버가 `XSRF-TOKEN` 쿠키를 주고, 화면은 그 값을 `X-XSRF-TOKEN` 헤더로 돌려보낸다. 로그인과 로그아웃을 포함해 상태를 바꾸는 모든 요청에 적용한다. 로그인에 성공하면 토큰이 지워지므로 화면은 새 토큰을 받은 뒤 다음 요청을 보낸다.
 - 인증되지 않으면 로그인 화면으로 보내지 않고 401로 응답한다.
+- 인증 코드는 member 모듈의 어댑터에 둔다. 처음에는 bootstrap에 두었다가 옮겼다.
+  - 계정, 로그인, 초기 계정은 모두 BR-01을 따르므로 함께 바뀐다.
+  - bootstrap에 있으면 로그인에 필요한 비밀번호 해시와 계정 조회를 member 밖에 공개해야 한다. 옮긴 뒤에는 `MemberId`, `Role`, `Actor`만 공개한다.
+- 로그인할 때는 `UserDetailsService` 구현이 유스케이스 없이 `MemberRepository` 포트로 계정을 조회한다. 비밀번호 확인과 세션 처리를 Spring Security가 하므로 유스케이스에 담을 업무 흐름이 없고, 만들면 해시를 Result로 내보내야 한다.
 
 근거: [Spring Security CSRF 문서](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html). `spa()`의 세부 흐름은 통합 테스트로 확인했다(INF-05).
 
@@ -28,6 +32,7 @@
 ## 감수할 단점
 
 - api를 재시작하면 모두 로그아웃된다.
+- 모든 경로에 적용되는 보안 설정이 member에 있다. 다른 모듈의 경로를 로그인 없이 열려면 member를 고쳐야 한다.
 - 로그인 실패 횟수를 제한하지 않는다. 로컬 시연용이고 비밀번호가 128비트 무작위 값이라 추측하기 어렵다. 실제 운영에는 필요하다.
 - api를 여러 대로 늘리려면 세션 저장소를 바꿔야 한다.
 - 로컬 시연은 HTTP라 쿠키에 `Secure`를 붙이지 않는다. HTTPS로 배포할 때는 켜야 한다.

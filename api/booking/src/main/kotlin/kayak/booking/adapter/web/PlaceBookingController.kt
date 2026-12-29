@@ -1,0 +1,24 @@
+package kayak.booking.adapter.web
+
+import kayak.booking.adapter.web.dto.GetPlaceScheduleRequest
+import kayak.booking.adapter.web.dto.GetPlaceScheduleResponse
+import kayak.booking.application.GetPlaceScheduleUseCase
+import kayak.member.domain.Actor
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.ModelAttribute
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+
+/** 예약 현황이 필요한 장소 조회. place는 booking을 참조할 수 없어 여기에 둔다. */
+@RestController
+@RequestMapping("/api/places")
+internal class PlaceBookingController(private val getPlaceScheduleUseCase: GetPlaceScheduleUseCase) {
+    @GetMapping("/{id}/schedule")
+    fun getPlaceSchedule(
+        actor: Actor,
+        @PathVariable id: String,
+        @ModelAttribute request: GetPlaceScheduleRequest,
+    ): GetPlaceScheduleResponse =
+        GetPlaceScheduleResponse.from(getPlaceScheduleUseCase.execute(request.toQuery(actor, id)))
+}

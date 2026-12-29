@@ -58,7 +58,8 @@
 - 요청 본문의 자료형은 고쳐 받지 않는다. 인원 `6.5`와 `"6"`, 숫자로 보낸 시각은 400이다. 시각의 형식은 [ADR 0007](../../docs/adr/0007_TIME_STORAGE.md)에 있다.
 - 응답의 예약 `status`는 저장된 상태가 아니라 조회 시각까지 고려한 상태다(BR-27, BR-39).
 - `GET /api/bookings/me`는 `period`(`UPCOMING`, `PAST`), `page`(0부터), `size`를 받는다. 보내지 않거나 비우면 예정의 첫 페이지다. 마지막을 넘은 페이지는 오류가 아니라 빈 목록과 전체 건수(`totalCount`)로 응답한다.
-- 관리자 전용 API는 모두 `/api/admin` 아래에 둔다. 권한은 경로가 아니라 application에서 확인한다([ARCHITECTURE.md 8장](ARCHITECTURE.md#8-인증과-인가)).
+- `GET /api/places/{id}/schedule`은 한국 날짜 `startDate`, `endDate`와 관리자만 쓰는 `includeInactive`(거절, 취소, 만료 포함)를 받는다. 예약마다 시간과 예약자 이름을 주고, 예약 ID와 내용, 상태, 버전은 `details`에 담는다. 구성원이 보는 타인의 예약은 `details`가 `null`이다(BR-04).
+- 관리자 전용 API는 `/api/admin` 아래에 둔다. 장소 일정의 `includeInactive`만 예외다. 권한은 경로가 아니라 application에서 확인한다([ARCHITECTURE.md 8장](ARCHITECTURE.md#8-인증과-인가)).
 - 예약의 상태나 내용을 바꾸는 행위는 `POST /{id}/<행위>`로 쓴다. 장소 설정은 설정 전체를 저장하므로 `PUT`을 쓴다.
 - 버전은 `expectedVersion`이다. 대상과 전달 방식은 [ARCHITECTURE.md 7장](ARCHITECTURE.md#7-화면과-현재-내용의-일치-확인)에 있다.
 

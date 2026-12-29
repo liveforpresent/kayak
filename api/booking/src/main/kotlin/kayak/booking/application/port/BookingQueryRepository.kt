@@ -1,9 +1,13 @@
 package kayak.booking.application.port
 
+import kayak.booking.application.dto.GetPlaceScheduleResult
 import kayak.booking.application.dto.ListMyBookingsResult
 import kayak.booking.domain.BookingListPeriod
 import kayak.booking.domain.BookingPage
+import kayak.booking.domain.SchedulePeriod
+import kayak.member.domain.Actor
 import kayak.member.domain.MemberId
+import kayak.place.domain.PlaceId
 import java.time.Instant
 
 /** 화면에 보여줄 예약을 읽는다. 다른 애그리거트의 테이블을 함께 읽을 수 있다(docs/adr/0009_CROSS_AGGREGATE_QUERY.md). */
@@ -15,4 +19,13 @@ internal interface BookingQueryRepository {
         page: BookingPage,
         now: Instant,
     ): ListMyBookingsResult
+
+    /** 기간에 일부라도 겹치는 예약을 시작 시각순, ID순으로 읽는다. [viewer]가 볼 수 없는 예약과 내용은 뺀다(BR-04). */
+    fun listByPlace(
+        placeId: PlaceId,
+        period: SchedulePeriod,
+        viewer: Actor,
+        includeInactive: Boolean,
+        now: Instant,
+    ): List<GetPlaceScheduleResult.Item>
 }

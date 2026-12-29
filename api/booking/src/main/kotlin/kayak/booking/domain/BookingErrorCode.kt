@@ -7,6 +7,7 @@ import kayak.common.ErrorKind
 internal enum class BookingErrorCode(override val kind: ErrorKind) : ErrorCode {
     INVALID_REQUEST(ErrorKind.INVALID),
     QUERY_LIMIT_EXCEEDED(ErrorKind.INVALID),
+    ADMIN_REQUIRED(ErrorKind.FORBIDDEN),
     PLACE_TIME_OVERLAP(ErrorKind.CONFLICT),
     BOOKER_TIME_OVERLAP(ErrorKind.CONFLICT),
     INVALID_BOOKING_TIME(ErrorKind.RULE_VIOLATION),
@@ -17,6 +18,7 @@ internal enum class BookingErrorCode(override val kind: ErrorKind) : ErrorCode {
     CONSECUTIVE_DURATION_EXCEEDED(ErrorKind.RULE_VIOLATION),
     ATTENDEE_COUNT_OUT_OF_RANGE(ErrorKind.RULE_VIOLATION),
     PLACE_IN_MAINTENANCE(ErrorKind.RULE_VIOLATION),
+    INVALID_SEARCH_PERIOD(ErrorKind.RULE_VIOLATION),
 }
 
 internal fun requireRule(satisfied: Boolean, code: BookingErrorCode, message: () -> String) {

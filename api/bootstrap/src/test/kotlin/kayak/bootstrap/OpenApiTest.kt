@@ -27,7 +27,20 @@ class OpenApiTest(@LocalServerPort port: Int) {
         assertEquals(setOf("building", "floor", "attendeeCount", "amenities"), conditions.toSet())
         val mine: List<String> = JsonPath.read(docs, "$.paths['/api/bookings/me'].get.parameters[*].name")
         assertEquals(setOf("period", "page", "size"), mine.toSet())
+        val schedule: List<String> = JsonPath.read(docs, "$.paths['/api/places/{id}/schedule'].get.parameters[*].name")
+        assertEquals(setOf("id", "startDate", "endDate", "includeInactive"), schedule.toSet())
         val me: Map<String, Any?> = JsonPath.read(docs, "$.paths['/api/auth/me'].get")
         assertEquals(null, me["parameters"])
+    }
+
+    @Test
+    fun `BR-04 응답마다 항목이 다르면 명세에서도 따로 나온다`() {
+        client.login("member1")
+        val docs = client.get("/api/docs").body
+
+        fun fields(schema: String): Set<String> =
+            JsonPath.read<Map<String, Any?>>(docs, "$.components.schemas['$schema'].properties").keys
+        assertEquals(setOf("startAt", "endAt", "bookerName", "details"), fields("ScheduledBooking"))
+        assertEquals(true, "placeName" in fields("Booking"))
     }
 }

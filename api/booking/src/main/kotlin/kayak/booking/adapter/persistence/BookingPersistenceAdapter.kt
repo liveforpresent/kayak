@@ -7,15 +7,16 @@ import kayak.booking.domain.BOOKER_OVERLAP_MESSAGE
 import kayak.booking.domain.Booking
 import kayak.booking.domain.BookingErrorCode
 import kayak.booking.domain.BookingHistory
-import kayak.booking.domain.BookingId
 import kayak.booking.domain.BookingPeriod
 import kayak.booking.domain.PLACE_OVERLAP_MESSAGE
 import kayak.common.DomainException
+import kayak.common.generateUuid
 import kayak.member.domain.MemberId
 import kayak.place.domain.PlaceId
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Repository
 import java.time.temporal.ChronoUnit
+import kotlin.uuid.toJavaUuid
 
 @Repository
 internal class BookingPersistenceAdapter(
@@ -24,14 +25,13 @@ internal class BookingPersistenceAdapter(
 ) : BookingRepository {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    override fun nextId(): BookingId = BookingId(jpa.nextId())
-
     override fun lockOverlappingPending(
         placeId: PlaceId,
         bookerId: MemberId,
         period: BookingPeriod,
     ): List<Booking> =
-        jpa.lockOverlappingPending(placeId.value, bookerId.value, period.startAt, period.endAt).map { it.toDomain() }
+        jpa.lockOverlappingPending(placeId.value, bookerId.value.toJavaUuid(), period.startAt, period.endAt)
+            .map { it.toDomain() }
 
     override fun findActiveNear(
         placeId: PlaceId,
@@ -41,7 +41,7 @@ internal class BookingPersistenceAdapter(
     ): List<Booking> {
         val from = period.startAt.minus(marginMinutes.toLong(), ChronoUnit.MINUTES)
         val until = period.endAt.plus(marginMinutes.toLong(), ChronoUnit.MINUTES)
-        return jpa.findActiveBetween(placeId.value, bookerId.value, from, until).map { it.toDomain() }
+        return jpa.findActiveBetween(placeId.value, bookerId.value.toJavaUuid(), from, until).map { it.toDomain() }
     }
 
     override fun add(booking: Booking): Booking {
@@ -52,9 +52,9 @@ internal class BookingPersistenceAdapter(
     }
 
     override fun update(booking: Booking, history: BookingHistory) {
-        val entity = checkNotNull(entityManager.find(BookingJpaEntity::class.java, booking.id.value))
+        val entity = checkNotNull(entityManager.find(BookingJpaEntity::class.java, booking.id.value.toJavaUuid()))
         entity.apply(booking)
-        entityManager.persist(BookingHistoryJpaEntity.from(history))
+        entityManager.persist(BookingHistoryJpaEntity.from(generateUuid(), history))
         flush()
     }
 

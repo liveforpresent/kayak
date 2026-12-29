@@ -57,7 +57,7 @@ class CreateBookingTest(
         assertEquals(expected, response.json - "id")
 
         val stored = scenario.bookings().single()
-        assertEquals((response.json["id"] as Number).toLong(), stored["id"])
+        assertEquals(response.json["id"], stored["id"].toString())
         assertEquals("주간 회의", stored["title"])
         assertEquals("CONFIRMED", stored["status"])
         assertEquals(stored["end_at"], stored["original_end_at"])
@@ -77,7 +77,7 @@ class CreateBookingTest(
     @Test
     fun `BR-01 다른 사람의 이름을 보내도 로그인한 사용자의 예약이 된다`() {
         val other = queryValue("SELECT id::text FROM member WHERE login_id = 'member2'")
-        member1.book("RM-101", "10:00~11:00", "bookerId" to other)
+        member1.book("RM-101", "10:00~11:00", "bookerId" to "\"$other\"")
 
         assertEquals("member1", queryValue("SELECT login_id FROM booking JOIN member m ON m.id = booker_id"))
     }
@@ -269,7 +269,8 @@ class CreateBookingTest(
         assertEquals(listOf("member", "place", "booking"), tables) { locks.joinToString("\n") }
         locks.forEach { assertTrue(" for no key update" in it) { it } }
         assertTrue(Regex("order by \\w+\\.id for").containsMatchIn(locks.last())) { locks.last() }
-        assertTrue(statements.indexOf(locks.last()) < statements.indexOfFirst { "nextval" in it })
+        val insert = statements.indexOfFirst { it.startsWith("insert into booking ") }
+        assertTrue(statements.indexOf(locks.last()) in 0..<insert) { statements.joinToString("\n") }
     }
 
     @ParameterizedTest
@@ -282,7 +283,7 @@ class CreateBookingTest(
     fun `BR-11 BR-22 BR-39 잘못된 예약은 DB도 거절한다`(change: String) {
         val id = scenario.addBooking("RM-101", "member1", "10:00~11:00")
         assertThrows(DataIntegrityViolationException::class.java) {
-            jdbc.sql("UPDATE booking SET $change WHERE id = $id").update()
+            jdbc.sql("UPDATE booking SET $change WHERE id = '$id'").update()
         }
     }
 

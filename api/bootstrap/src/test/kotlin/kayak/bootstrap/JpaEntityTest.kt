@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.lang.reflect.Modifier
+import java.util.UUID
 
 @IntegrationTest
 class JpaEntityTest(private val entityManagerFactory: EntityManagerFactory) {
@@ -28,10 +29,10 @@ class JpaEntityTest(private val entityManagerFactory: EntityManagerFactory) {
         entityManagerFactory.createEntityManager().use { entityManager ->
             // 없는 ID라서 조회했다면 예외가 난다.
             val missingIds = mapOf(
-                "MemberJpaEntity" to -1L,
+                "MemberJpaEntity" to UUID(0, 0),
                 "PlaceJpaEntity" to "none",
-                "BookingJpaEntity" to -1L,
-                "BookingHistoryJpaEntity" to -1L,
+                "BookingJpaEntity" to UUID(0, 0),
+                "BookingHistoryJpaEntity" to UUID(0, 0),
             )
             assertEquals(entities.keys, missingIds.keys)
             for ((entity, id) in missingIds) {

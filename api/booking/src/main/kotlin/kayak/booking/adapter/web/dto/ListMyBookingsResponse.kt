@@ -13,7 +13,7 @@ internal data class ListMyBookingsResponse(
     val totalCount: Long,
 ) {
     data class Booking(
-        val id: Long,
+        val id: String,
         val placeId: String,
         val placeName: String,
         val building: String,
@@ -37,7 +37,7 @@ internal data class ListMyBookingsResponse(
         )
 
         private fun ListMyBookingsResult.Item.toBooking() = Booking(
-            id.value,
+            id.value.toString(),
             placeId.value,
             placeName,
             building,

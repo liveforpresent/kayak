@@ -8,6 +8,7 @@ import kayak.place.domain.PlaceId
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import java.time.Instant
+import kotlin.uuid.Uuid
 
 /** 규칙 문서의 예시와 같은 장소와 시각(docs/DOMAIN_RULES.md "읽는 방법"). */
 internal object BookingFixture {
@@ -18,8 +19,8 @@ internal object BookingFixture {
 
     val PLACE = PlaceId("RM-101")
     val OTHER_PLACE = PlaceId("RM-301")
-    val BOOKER = MemberId(1)
-    val OTHER_BOOKER = MemberId(2)
+    val BOOKER = MemberId(Uuid.fromLongs(0, 1))
+    val OTHER_BOOKER = MemberId(Uuid.fromLongs(0, 2))
 
     /** 2027-01-04 09:00. */
     val NOW = at("2027-01-04T09:00")
@@ -40,7 +41,15 @@ internal object BookingFixture {
         now: Instant = NOW,
         others: List<Booking> = emptyList(),
     ): Booking = Booking.create(
-        BookingId(100), PLACE, BOOKER, period, BookingContent.of("회의", "주간 회의"), attendeeCount, terms, others, now,
+        BookingId(Uuid.fromLongs(0, 100)),
+        PLACE,
+        BOOKER,
+        period,
+        BookingContent.of("회의", "주간 회의"),
+        attendeeCount,
+        terms,
+        others,
+        now,
     )
 
     fun stored(
@@ -50,7 +59,16 @@ internal object BookingFixture {
         status: BookingStatus = BookingStatus.CONFIRMED,
         originalEndAt: Instant = period.endAt,
     ): Booking = Booking.restore(
-        BookingId(1), placeId, bookerId, period, originalEndAt, BookingContent.restore("회의", "목적"), 4, status, NOW, 0,
+        BookingId(Uuid.fromLongs(0, 1)),
+        placeId,
+        bookerId,
+        period,
+        originalEndAt,
+        BookingContent.restore("회의", "목적"),
+        4,
+        status,
+        NOW,
+        0,
     )
 
     fun assertRejected(code: BookingErrorCode, action: () -> Unit) {

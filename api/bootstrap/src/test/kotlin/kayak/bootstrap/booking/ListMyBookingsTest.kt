@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.jdbc.core.simple.JdbcClient
+import java.util.UUID
 
 @IntegrationTest
 class ListMyBookingsTest(
@@ -98,7 +99,7 @@ class ListMyBookingsTest(
     @Test
     fun `BR-45 TC-36 일찍 끝난 예약은 원래 종료 시각까지 예정 목록에 실제 종료 시각으로 나온다`() {
         val id = scenario.addBooking("RM-101", "member1", "10:00~12:00")
-        jdbc.sql("UPDATE booking SET end_at = '2027-01-05T11:00+09:00' WHERE id = $id").update()
+        jdbc.sql("UPDATE booking SET end_at = '2027-01-05T11:00+09:00' WHERE id = '$id'").update()
 
         clock.stopAt("2027-01-05T11:59:59")
         val booking = bookings(list()).single()
@@ -171,9 +172,10 @@ class ListMyBookingsTest(
 
     private fun bookings(response: ApiResponse): List<Map<String, Any?>> = JsonPath.read(response.body, "$.bookings")
 
-    private fun ids(response: ApiResponse): List<Long> = bookings(response).map { (it["id"] as Number).toLong() }
+    private fun ids(response: ApiResponse): List<UUID> =
+        bookings(response).map { UUID.fromString(it["id"] as String) }
 
-    private fun statuses(response: ApiResponse): List<Pair<Long, Any?>> =
+    private fun statuses(response: ApiResponse): List<Pair<UUID, Any?>> =
         ids(response).zip(bookings(response).map { it["status"] })
 
     private fun place(id: String): Map<String, Any?> =

@@ -3,6 +3,7 @@ package kayak.member.application
 import kayak.member.application.dto.AddInitialMembersCommand
 import kayak.member.application.port.MemberRepository
 import kayak.member.domain.Member
+import kayak.member.domain.MemberId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -13,6 +14,6 @@ internal class AddInitialMembersUseCase(private val members: MemberRepository) {
     fun execute(command: AddInitialMembersCommand) {
         command.members
             .filter { members.findByLoginId(it.loginId) == null }
-            .forEach { members.add(Member(members.nextId(), it.loginId, it.name, it.role, it.passwordHash)) }
+            .forEach { members.add(Member(MemberId.generate(), it.loginId, it.name, it.role, it.passwordHash)) }
     }
 }

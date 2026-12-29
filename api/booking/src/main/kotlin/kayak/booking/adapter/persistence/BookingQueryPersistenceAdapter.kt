@@ -15,6 +15,9 @@ import java.sql.ResultSet
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.util.UUID
+import kotlin.uuid.toJavaUuid
+import kotlin.uuid.toKotlinUuid
 
 @Repository
 internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : BookingQueryRepository {
@@ -30,7 +33,7 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         }
         val where = "WHERE b.booker_id = :bookerId AND $condition"
         // PostgreSQL 드라이버는 Instant를 매개변수로 받지 않는다.
-        val params = mapOf("bookerId" to bookerId.value, "now" to now.atOffset(ZoneOffset.UTC))
+        val params = mapOf("bookerId" to bookerId.value.toJavaUuid(), "now" to now.atOffset(ZoneOffset.UTC))
 
         val bookings = jdbc.sql("$SELECT_WITH_PLACE $where ORDER BY $order LIMIT :size OFFSET :offset")
             .params(params)
@@ -49,7 +52,7 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         val startAt = instant("start_at")
         val endAt = instant("end_at")
         return ListMyBookingsResult.Item(
-            id = BookingId(getLong("id")),
+            id = BookingId(getObject("id", UUID::class.java).toKotlinUuid()),
             placeId = PlaceId(getString("place_id")),
             placeName = getString("place_name"),
             building = getString("building"),

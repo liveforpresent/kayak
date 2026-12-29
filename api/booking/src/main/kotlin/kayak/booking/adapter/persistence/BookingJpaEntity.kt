@@ -14,14 +14,17 @@ import kayak.booking.domain.BookingStatus
 import kayak.member.domain.MemberId
 import kayak.place.domain.PlaceId
 import java.time.Instant
+import java.util.UUID
+import kotlin.uuid.toJavaUuid
+import kotlin.uuid.toKotlinUuid
 
 @Entity
 @Table(name = "booking")
 internal class BookingJpaEntity(
     @Id
-    var id: Long,
+    var id: UUID,
     var placeId: String,
-    var bookerId: Long,
+    var bookerId: UUID,
     var startAt: Instant,
     var endAt: Instant,
     var originalEndAt: Instant,
@@ -36,9 +39,9 @@ internal class BookingJpaEntity(
     var version: Long? = null
 
     fun toDomain(): Booking = Booking.restore(
-        BookingId(id),
+        BookingId(id.toKotlinUuid()),
         PlaceId(placeId),
-        MemberId(bookerId),
+        MemberId(bookerId.toKotlinUuid()),
         BookingPeriod(startAt, endAt),
         originalEndAt,
         BookingContent.restore(title, purpose),
@@ -54,9 +57,9 @@ internal class BookingJpaEntity(
 
     companion object {
         fun from(booking: Booking): BookingJpaEntity = BookingJpaEntity(
-            booking.id.value,
+            booking.id.value.toJavaUuid(),
             booking.placeId.value,
-            booking.bookerId.value,
+            booking.bookerId.value.toJavaUuid(),
             booking.period.startAt,
             booking.period.endAt,
             booking.originalEndAt,

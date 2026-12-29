@@ -2,14 +2,11 @@ package kayak.booking.application.port
 
 import kayak.booking.domain.Booking
 import kayak.booking.domain.BookingHistory
-import kayak.booking.domain.BookingId
 import kayak.booking.domain.BookingPeriod
 import kayak.member.domain.MemberId
 import kayak.place.domain.PlaceId
 
 internal interface BookingRepository {
-    fun nextId(): BookingId
-
     /** 장소나 예약자가 같고 시간이 겹치는 승인 대기를 ID순으로 잠그고 읽는다. */
     fun lockOverlappingPending(placeId: PlaceId, bookerId: MemberId, period: BookingPeriod): List<Booking>
 

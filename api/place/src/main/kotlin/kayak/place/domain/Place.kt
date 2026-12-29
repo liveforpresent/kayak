@@ -27,4 +27,7 @@ internal class Place(
             "최대 시간은 30분 이상이어야 합니다: $maxBookingMinutes"
         }
     }
+
+    fun bookingTerms(): BookingTerms =
+        BookingTerms(capacity, operatingHours, maxBookingMinutes, requiresApproval, status == PlaceStatus.MAINTENANCE)
 }

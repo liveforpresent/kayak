@@ -53,7 +53,14 @@ val domainDependsOnlyOnAllowedPackages: ArchRule =
 val applicationDoesNotDependOnTechnology: ArchRule =
     noClasses().that().resideInAPackage(APPLICATION)
         .should().dependOnClassesThat(
-            resideInAnyPackage(ADAPTER, "jakarta.persistence..", "jakarta.servlet..", "org.hibernate..")
+            resideInAnyPackage(
+                ADAPTER,
+                "jakarta.persistence..",
+                "org.hibernate..",
+                "jakarta.servlet..",
+                "tools.jackson..",
+                "com.fasterxml.jackson..",
+            )
                 .or(
                     resideInAPackage("org.springframework..").and(
                         DescribedPredicate.not(
@@ -166,7 +173,11 @@ val vagueNamesAreNotUsed: ArchRule =
 val useCasesExposeOnlyExecute: ArchRule =
     classes().that().haveSimpleNameEndingWith("UseCase").should(
         satisfy("인터페이스가 아니고 공개 함수가 execute 하나다") { useCase ->
-            val functions = useCase.methods.filter { it.isPublicInKotlin() }.map { it.name.withoutMangling() }
+            // 상속받은 공개 함수도 센다.
+            val functions = useCase.allMethods
+                .filter { it.owner.name != "java.lang.Object" && it.isPublicInKotlin() }
+                .distinctBy { method -> method.name to method.rawParameterTypes.map { it.name } }
+                .map { it.name.withoutMangling() }
             buildList {
                 if (useCase.isInterface) add("${useCase.name}은 인터페이스다")
                 if (functions != listOf("execute")) add("${useCase.name}의 공개 함수: $functions")
@@ -175,7 +186,9 @@ val useCasesExposeOnlyExecute: ArchRule =
     )
 
 val useCasesDoNotDependOnEachOther: ArchRule =
-    classes().that().haveSimpleNameEndingWith("UseCase").should(
+    classes().that(
+        describe("유스케이스이거나 그 안에 있다") { type -> type.outermost().simpleName.endsWith("UseCase") },
+    ).should(
         notDependOn("다른 유스케이스") { origin, target ->
             target.outermost().simpleName.endsWith("UseCase") && target.outermost() != origin.outermost()
         },
@@ -224,8 +237,8 @@ val resultsDoNotContainAggregates: ArchRule =
 
 val controllersDoNotExposeUseCaseTypes: ArchRule =
     classes().that().areAnnotatedWith(REST_CONTROLLER).should(
-        satisfy("공개 함수에 Command, Query, Result가 없다") { controller ->
-            controller.methods.filter { it.isPublicInKotlin() }.flatMap { method ->
+        satisfy("private이 아닌 함수에 Command, Query, Result가 없다") { controller ->
+            controller.methods.filter { JavaModifier.PRIVATE !in it.modifiers }.flatMap { method ->
                 (method.parameterTypes + method.returnType)
                     .flatMap { it.allInvolvedRawTypes }
                     .filter { it.isIn("kayak..") && it.outermost().simpleName.endsWithAny(USE_CASE_DATA_SUFFIXES) }

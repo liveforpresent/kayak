@@ -83,7 +83,7 @@
 | 번호 | 검사 | 일부러 위반하는 방법 |
 |---|---|---|
 | ARCH-01 | domain은 `java`, `kotlin`, `org.jetbrains.annotations`, domain 패키지, common만 참조한다(허용 목록) | domain 클래스에 `@Component`를 붙인다 |
-| ARCH-02 | application은 adapter, JPA, 웹 기술을 참조하지 않는다. Spring은 `stereotype`과 `transaction.annotation`만 쓴다 | 서비스가 `EntityManager`를 받는다 |
+| ARCH-02 | application은 adapter, JPA, 웹 기술(서블릿, Spring 웹, Jackson)을 참조하지 않는다. Spring은 `stereotype`과 `transaction.annotation`만 쓴다 | 서비스가 `EntityManager`를 받는다 |
 | ARCH-03 | `adapter.persistence`와 나머지 adapter 패키지(`web`, `scheduler`, `startup`)는 서로 참조하지 않는다 | 컨트롤러가 JPA 엔티티를 반환한다 |
 | ARCH-04 | 다른 애그리거트의 adapter와 `application.port`를 참조하지 않는다 | `internal`을 잠시 빼고 booking에서 place의 엔티티를 쓴다 |
 | ARCH-05 | 다른 애그리거트의 domain은 ARCHITECTURE.md 2장의 허용 타입만 참조한다 | booking에서 `Place`를 쓴다 |

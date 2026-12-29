@@ -1,6 +1,6 @@
 # kayak
 
-사내 회의실 예약 시스템. 지금은 로그인 API까지 있고 예약과 장소 기능, 로그인 화면은 아직 없다.
+사내 회의실 예약 시스템. 지금은 로그인과 장소 탐색 API까지 있고 예약 기능과 업무 화면은 아직 없다.
 
 - `api`: 백엔드 (Kotlin, Spring Boot, PostgreSQL)
 - `web`: 화면 (정적 파일, nginx)
@@ -47,6 +47,17 @@ docker compose up -d --wait --build
 ```
 docker compose exec api cat secrets/account-password
 ```
+
+## 장소 데이터
+
+장소는 `data/places.json`에 있고 api가 시작할 때 읽는다. 새 장소를 추가하려면 파일을 고치고 api를 다시 시작한다.
+
+```
+docker compose restart api
+```
+
+- 이미 저장된 장소는 파일을 고쳐도 바뀌지 않는다.
+- 값이 잘못된 장소는 제외된다. 이유는 `docker compose logs api`에서 확인한다.
 
 ## 테스트
 

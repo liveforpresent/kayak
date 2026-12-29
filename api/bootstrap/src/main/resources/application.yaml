@@ -14,6 +14,15 @@ spring:
     hibernate:
       ddl-auto: validate
 
+# 실행 폴더 기준의 경로. compose가 저장소의 data 폴더를 연결한다.
+places-file: data/places.json
+
+springdoc:
+  api-docs:
+    path: /api/docs
+  # 조회 조건을 객체 하나가 아니라 쿼리 파라미터로 보여준다.
+  default-flat-param-object: true
+
 server:
   servlet:
     session:

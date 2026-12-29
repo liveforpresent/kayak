@@ -18,6 +18,8 @@ subprojects {
         compilerOptions {
             allWarningsAsErrors = true
             freeCompilerArgs.add("-Xjsr305=strict")
+            // List의 원소에 붙인 검증 애너테이션(List<@Pattern String>)을 바이트코드에 남긴다.
+            freeCompilerArgs.add("-Xemit-jvm-type-annotations")
         }
     }
 

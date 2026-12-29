@@ -48,6 +48,11 @@ services:
       SPRING_DATASOURCE_USERNAME: kayak
     volumes:
       - secrets:/app/secrets:ro
+      # 파일 하나만 연결하면 편집기가 파일을 새로 만들 때 바뀐 내용이 보이지 않아 폴더를 연결한다.
+      - type: bind
+        source: ./data
+        target: /app/data
+        read_only: true
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
       interval: 3s

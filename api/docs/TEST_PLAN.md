@@ -15,7 +15,8 @@
 | 동시성 | `bootstrap` | 여러 트랜잭션의 경합. 실제 PostgreSQL에서 실행 |
 | 아키텍처 | `bootstrap` | ArchUnit으로 검사하는 의존성, 이름, 클래스 형태 |
 
-- compose와 Testcontainers는 같은 PostgreSQL 이미지 태그를 쓴다. 버전은 [ARCHITECTURE.md](ARCHITECTURE.md#10-라이브러리-버전)가 원본이다.
+- DB를 쓰는 테스트에는 `db` 태그를 붙인다. Linux 컨테이너를 쓸 수 없는 Windows CI는 `-PskipDbTests`로 이 태그를 뺀다.
+- compose와 Testcontainers는 같은 PostgreSQL 이미지 태그를 쓴다. 테스트가 `compose.yaml`에서 태그를 읽는다. 버전은 [ARCHITECTURE.md](ARCHITECTURE.md#10-라이브러리-버전)가 원본이다.
 - `Clock`을 테스트용으로 바꿔 시각을 고정한다. 잠금을 기다리는 동안 시각을 옮겨, 기다린 뒤의 시각으로 판단하는지 확인한다.
 - 순서가 정해진 경합은 테스트가 먼저 잠금을 잡고, 상대가 기다리는 것을 `pg_stat_activity`로 확인한 뒤 놓는다. `sleep`으로 순서를 맞추지 않는다.
 - 순서가 정해지지 않은 경합은 여러 번 반복하고, 어느 순서로도 지켜야 할 조건을 확인한다.
@@ -107,8 +108,8 @@
 
 - ARCH-10~23의 규칙은 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)가 원본이다.
 - 규칙마다 위의 방법으로 위반해 **그 검사가 실제로 실패하는지** 확인한다. 확인용 코드는 커밋하지 않고, 결과는 PR의 "테스트"에 적는다.
-- 위반을 넣어도 통과하면 JDK 25와 Kotlin으로 컴파일한 클래스를 읽지 못했거나 대상 패키지가 틀린 것이다. 검사한 클래스가 모듈마다 1개 이상인지도 확인한다.
-- ArchUnit은 대상이 없는 규칙을 실패로 처리한다. 뼈대에 아직 없는 계층은 임시로 빈 대상을 허용하고, 첫 클래스가 생길 때 되돌린다.
+- 위반을 넣어도 통과하면 JDK 25와 Kotlin으로 컴파일한 클래스를 읽지 못했거나 대상 패키지가 틀린 것이다. 검사한 클래스가 모듈마다 1개 이상인지도 확인한다. booking, place, member는 첫 클래스가 생길 때부터 확인한다.
+- ArchUnit은 대상이 없는 규칙을 실패로 처리한다. 아직 대상이 없는 규칙과 모듈은 `ArchitectureTest.kt`의 목록에 두어 임시로 허용한다. 첫 클래스가 생기면 테스트가 실패하므로 목록에서 지운다.
 - 모듈의 의존 방향은 Gradle이 막으므로 ArchUnit으로 다시 검사하지 않는다. place에서 booking을 참조하면 컴파일이 실패하는지 한 번 확인한다.
 
 ## 기반 확인

@@ -5,11 +5,9 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import java.time.Instant
+import java.util.UUID
 
-internal interface BookingJpaRepository : JpaRepository<BookingJpaEntity, Long> {
-    @Query("SELECT nextval('booking_id_seq')", nativeQuery = true)
-    fun nextId(): Long
-
+internal interface BookingJpaRepository : JpaRepository<BookingJpaEntity, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query(
         """
@@ -20,7 +18,7 @@ internal interface BookingJpaRepository : JpaRepository<BookingJpaEntity, Long> 
         ORDER BY b.id
         """,
     )
-    fun lockOverlappingPending(placeId: String, bookerId: Long, startAt: Instant, endAt: Instant): List<BookingJpaEntity>
+    fun lockOverlappingPending(placeId: String, bookerId: UUID, startAt: Instant, endAt: Instant): List<BookingJpaEntity>
 
     @Query(
         """
@@ -30,5 +28,5 @@ internal interface BookingJpaRepository : JpaRepository<BookingJpaEntity, Long> 
           AND b.startAt <= :until AND b.endAt >= :from
         """,
     )
-    fun findActiveBetween(placeId: String, bookerId: Long, from: Instant, until: Instant): List<BookingJpaEntity>
+    fun findActiveBetween(placeId: String, bookerId: UUID, from: Instant, until: Instant): List<BookingJpaEntity>
 }

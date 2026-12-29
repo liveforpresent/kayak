@@ -3,12 +3,14 @@ package kayak.bootstrap.booking
 import kayak.bootstrap.ApiClient
 import kayak.bootstrap.ApiResponse
 import kayak.bootstrap.TestClock
+import kayak.common.generateUuid
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.sql.Connection
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import javax.sql.DataSource
@@ -37,12 +39,12 @@ class BookingScenario(private val jdbc: JdbcClient, private val dataSource: Data
     }
 
     /** 규칙을 거치지 않고 예약을 저장한다. [time]은 `10:00~11:00`이나 날짜를 붙인 형식이다. */
-    fun addBooking(placeId: String, loginId: String, time: String, status: String = "CONFIRMED"): Long =
+    fun addBooking(placeId: String, loginId: String, time: String, status: String = "CONFIRMED"): UUID =
         dataSource.connection.use { it.insertBooking(placeId, loginId, time, status) }
 
     fun bookings(): List<Map<String, Any?>> = jdbc.sql("SELECT * FROM booking ORDER BY id").query().listOfRows()
 
-    fun booking(id: Long): Map<String, Any?> = bookings().single { it["id"] == id }
+    fun booking(id: UUID): Map<String, Any?> = bookings().single { it["id"] == id }
 
     /** 다른 트랜잭션 하나를 열어 [action]을 실행한다. 커밋하지 않으면 되돌린다. */
     fun inOtherTransaction(action: (Connection) -> Unit) {
@@ -71,12 +73,12 @@ class BookingScenario(private val jdbc: JdbcClient, private val dataSource: Data
     ).query(Int::class.java).single()
 }
 
-fun Connection.insertBooking(placeId: String, loginId: String, time: String, status: String = "CONFIRMED"): Long {
+fun Connection.insertBooking(placeId: String, loginId: String, time: String, status: String = "CONFIRMED"): UUID {
     val (startAt, endAt) = time.split("~").map { instant(it) }
     val sql = """
         INSERT INTO booking (id, place_id, booker_id, start_at, end_at, original_end_at, title, purpose,
                              attendee_count, status, created_at, version)
-        SELECT nextval('booking_id_seq'), '$placeId', id, '$startAt', '$endAt', '$endAt', '비밀 제목', '비밀 목적',
+        SELECT '${generateUuid()}', '$placeId', id, '$startAt', '$endAt', '$endAt', '비밀 제목', '비밀 목적',
                3, '$status', '2027-01-04T00:00:00Z', 0
         FROM member WHERE login_id = '$loginId'
         RETURNING id
@@ -84,7 +86,7 @@ fun Connection.insertBooking(placeId: String, loginId: String, time: String, sta
     return createStatement().use { statement ->
         statement.executeQuery(sql).use { rows ->
             check(rows.next()) { "없는 계정: $loginId" }
-            rows.getLong(1)
+            rows.getObject(1, UUID::class.java)
         }
     }
 }

@@ -38,7 +38,7 @@ flowchart TD
 | `booking` | 예약 규칙, 예약 이력, 예약이 필요한 조회(빈 장소 검색, 장소 일정, 점검 영향 예약) |
 | `place` | 장소 설정과 점검 상태, 장소 이력, JSON 불러오기, 시간대 없는 장소 탐색 |
 | `member` | 계정과 역할, 로그인과 보안 설정, 초기 계정, 예약자 행 잠금 |
-| `common` | 규칙 위반을 나타내는 `DomainException`, 오류 코드의 공통 형식 `ErrorCode`, 분류 `ErrorKind` |
+| `common` | 규칙 위반을 나타내는 `DomainException`, 오류 코드의 공통 형식 `ErrorCode`, 분류 `ErrorKind`, 새 ID를 만드는 `generateUuid()` |
 
 `build.gradle.kts`는 루트와 다섯 모듈에만 둔다. Spring Boot 플러그인과 실행 파일 생성은 `bootstrap`에만 적용한다. 패키지는 다음과 같고, 쓸 클래스가 없는 계층은 만들지 않는다.
 
@@ -141,7 +141,7 @@ erDiagram
   member ||--o{ place_history : "변경자"
 
   member {
-    bigint id PK
+    uuid id PK
     text login_id UK
     text name
     text password_hash
@@ -163,9 +163,9 @@ erDiagram
     bigint version
   }
   booking {
-    bigint id PK
+    uuid id PK
     text place_id FK
-    bigint booker_id FK
+    uuid booker_id FK
     timestamptz start_at
     timestamptz end_at
     timestamptz original_end_at "원래 종료 시각"
@@ -177,9 +177,9 @@ erDiagram
     bigint version
   }
   booking_history {
-    bigint id PK
-    bigint booking_id FK
-    bigint actor_id FK "NULL이면 시스템"
+    uuid id PK
+    uuid booking_id FK
+    uuid actor_id FK "NULL이면 시스템"
     text action
     text reason "NULL 가능"
     jsonb before
@@ -187,9 +187,9 @@ erDiagram
     timestamptz occurred_at
   }
   place_history {
-    bigint id PK
+    uuid id PK
     text place_id FK
-    bigint actor_id FK
+    uuid actor_id FK
     jsonb before
     jsonb after
     timestamptz occurred_at
@@ -211,7 +211,7 @@ CHECK (end_at <= original_end_at)
 - 원래 종료 시각은 `original_end_at`에 저장한다(BR-45). 신청과 변경은 `end_at`과 같은 값을 넣고, 조기 반납과 조기 종료는 `end_at`만 줄인다. 이력에서 계산하지 않는 이유는 "내 예약"을 이 값으로 거르고 페이지를 나누기 때문이다. 겹침 검사와 EXCLUDE 제약은 `end_at`만 쓴다.
 - 조기 반납과 조기 종료의 구분과 사유는 이력에서 읽는다([ADR 0010](../../docs/adr/0010_HISTORY_STORAGE.md)).
 - 상태와 역할은 `text`와 `CHECK`로 저장한다. 이용 중과 종료는 저장하지 않고 계산한다(BR-39).
-- 예약 ID는 시퀀스로 만든다. 만료 정리와 승인 대기 목록을 위해 `(status, start_at)` 인덱스를, "내 예약"을 위해 `(booker_id, start_at, id)` 인덱스를 둔다.
+- 계정, 예약, 이력의 ID는 저장하기 전에 애플리케이션이 UUIDv7로 만든다([ADR 0012](../../docs/adr/0012_APPLICATION_GENERATED_ID.md)). 만료 정리와 승인 대기 목록을 위해 `(status, start_at)` 인덱스를, "내 예약"을 위해 `(booker_id, start_at, id)` 인덱스를 둔다.
 
 ## 5. 예약 흐름
 
@@ -300,7 +300,7 @@ sequenceDiagram
 | 로그인 여부 | member의 Spring Security. 로그인과 상태 확인을 뺀 모든 경로 |
 | 역할(관리자 기능) | 유스케이스의 시작 부분. URL 규칙에만 의존하지 않음 |
 | 본인 여부, 본인 예약 승인 금지 | booking 도메인. `Actor`로 판단 |
-| 타인 예약의 공개 범위(BR-04) | booking 조회. 구성원용 결과 타입에는 제목, 목적, 인원, 상태 항목이 없음 |
+| 타인 예약의 공개 범위(BR-04) | booking 조회. 구성원용 결과 타입에는 예약 ID, 제목, 목적, 인원, 상태 항목이 없음 |
 
 관리자가 본인 예약을 끝낼 때는 예약자 기능(취소, 조기 반납)을 쓴다. 관리자용 취소와 조기 종료는 타인 예약만 받는다(BR-36).
 
@@ -349,7 +349,7 @@ sequenceDiagram
 | nginx | 1.30.9 | 안정 버전(stable)의 `alpine` 이미지 | [Docker 이미지](https://hub.docker.com/_/nginx) |
 | springdoc-openapi | 3.3.1 | Boot 4.2.x는 3.2.1~3.3.x | [springdoc](https://springdoc.org/) |
 
-ArchUnit 문서에는 Kotlin 지원이 따로 적혀 있지 않다. JDK 25와 Kotlin 2.4.21로 컴파일한 코드로 규칙 26개를 일부러 위반해 모두 실패하는 것을 확인했다([TEST_PLAN.md](TEST_PLAN.md#아키텍처-검사)).
+ArchUnit 문서에는 Kotlin 지원이 따로 적혀 있지 않다. JDK 25와 Kotlin 2.4.21로 컴파일한 코드로 규칙 28개를 일부러 위반해 모두 실패하는 것을 확인했다([TEST_PLAN.md](TEST_PLAN.md#아키텍처-검사)).
 
 ## 11. 알려진 한계
 

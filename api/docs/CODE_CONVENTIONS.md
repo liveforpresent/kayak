@@ -92,7 +92,7 @@ fun `BR-12 맞닿은 예약은 함께 예약할 수 있다`() { /* ... */ }
 ## 5. 도메인
 
 - 상태는 `approve()`처럼 의미 있는 이름의 함수로만 바꾼다. 밖에서 값을 직접 바꾸면 규칙 검사를 건너뛴다(ARCH-22).
-- 현재 시각은 파라미터로 받고 `Clock`이나 시스템 시각을 읽지 않는다. 한 요청은 한 시각으로 판단해야 한다(BR-10, ARCH-09, ARCH-23).
+- 현재 시각은 파라미터로 받고 `Clock`이나 시스템 시각을 읽지 않는다. 한 요청은 한 시각으로 판단해야 한다(BR-10, ARCH-09, ARCH-23). [ID 생성 함수](#8-id)만 예외다.
 - 규칙 위반은 `{애그리거트}ErrorCode`를 담은 `DomainException`으로 알린다. 코드는 [USE_CASES.md 3장](USE_CASES.md#3-오류)을 따른다.
 
 ## 6. 유스케이스
@@ -157,3 +157,38 @@ internal data class CreateBookingResponse(/* 응답 값 */) {
     }
 }
 ```
+
+## 8. ID
+
+이유와 버린 대안은 [ADR 0012](../../docs/adr/0012_APPLICATION_GENERATED_ID.md)에 있다.
+
+### 만들기
+
+- ID는 저장하기 전에 애플리케이션이 UUIDv7로 만든다. 시퀀스, IDENTITY, DB의 UUID 함수나 기본값은 쓰지 않는다. `@GeneratedValue`는 자동으로 찾고(ARCH-27), SQL의 `nextval`이나 기본값은 ArchUnit으로 찾기 어려우므로 리뷰에서 확인한다. 이미 저장된 행의 ID를 바꾼 V6 마이그레이션만 예외다.
+- 만드는 코드는 common의 `generateUuid()` 하나뿐이다(ARCH-28). 실험 기능인 `Uuid.generateV7()`의 사용 동의(`@OptIn`)도 그 파일에만 둔다.
+- 유스케이스가 `BookingId.generate()`처럼 ID 클래스의 함수를 부른다. 도메인 객체는 만들어진 ID를 받기만 한다. `generate()`는 다른 모듈에서 부르지 못하게 `internal`로 선언한다.
+- 이력의 ID는 참조하는 곳이 없으므로 ID 클래스를 만들지 않고, 저장 어댑터가 `generateUuid()`로 만든다.
+- 외부에서 정해진 ID는 그대로 쓴다. 지금은 장소 ID(`RM-101`)뿐이다.
+
+```kotlin
+@JvmInline
+internal value class BookingId(val value: Uuid) {
+    companion object {
+        internal fun generate(): BookingId = BookingId(generateUuid())
+    }
+}
+```
+
+### 쓰기
+
+| 위치 | 타입 |
+|---|---|
+| 도메인 | `kotlin.uuid.Uuid`를 감싼 ID 클래스 |
+| JPA 엔티티, DB | `java.util.UUID`, `uuid` |
+| API | 문자열 |
+
+- API로 받은 ID의 형식이 틀리면 400 `INVALID_REQUEST`, 형식은 맞지만 없으면 404다.
+- ID에서 시각을 꺼내 쓰지 않는다. 신청 시각은 `created_at`으로만 판단한다. 정렬에서는 다른 기준이 모두 같을 때 순서를 고정하는 용도로만 쓴다. 예약을 ID순으로 잠그는 것([ARCHITECTURE.md 6장](ARCHITECTURE.md#6-트랜잭션과-잠금))은 시각과 관계없이 순서만 고정하므로 괜찮다.
+- 생성 함수가 시스템 시각을 읽는 것은 허용한다. 업무 판단에 쓰지 않기 때문이다. 업무 시각은 `Clock`에서 읽는다.
+- ID에 생성 시각이 들어 있으므로 구성원에게 보이는 타인의 일정에는 예약 ID를 넣지 않는다(BR-04).
+- ID를 안다는 이유로 권한 확인을 생략하지 않는다.

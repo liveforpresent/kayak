@@ -5,6 +5,7 @@ import kayak.booking.application.dto.CreateBookingResult
 import kayak.booking.application.port.BookingRepository
 import kayak.booking.domain.Booking
 import kayak.booking.domain.BookingContent
+import kayak.booking.domain.BookingId
 import kayak.booking.domain.BookingPeriod
 import kayak.booking.domain.maxMinutes
 import kayak.booking.domain.requireNotInMaintenance
@@ -40,7 +41,7 @@ internal class CreateBookingUseCase(
 
         val others = bookings.findActiveNear(command.placeId, command.bookerId, period, terms.maxMinutes)
         val booking = Booking.create(
-            id = bookings.nextId(),
+            id = BookingId.generate(),
             placeId = command.placeId,
             bookerId = command.bookerId,
             period = period,

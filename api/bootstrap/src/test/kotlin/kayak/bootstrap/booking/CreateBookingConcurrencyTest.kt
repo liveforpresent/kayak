@@ -100,7 +100,7 @@ class CreateBookingConcurrencyTest(
         lateinit var response: CompletableFuture<ApiResponse>
         scenario.inOtherTransaction { approval ->
             // 09:59:59에 검사를 통과한 승인이 아직 커밋되지 않았다.
-            approval.run("UPDATE booking SET status = 'CONFIRMED', version = version + 1 WHERE id = $pending")
+            approval.run("UPDATE booking SET status = 'CONFIRMED', version = version + 1 WHERE id = '$pending'")
             response = CompletableFuture.supplyAsync { member1.book("RM-102", "10:30~11:30") }
             scenario.awaitLockWaits()
             approval.commit()

@@ -29,6 +29,8 @@ class AuthenticationTest(@LocalServerPort port: Int, private val jdbc: JdbcClien
         val me = client.get("/api/auth/me")
         assertEquals(200, me.status)
         assertEquals(setOf("id", "name", "role"), me.json.keys)
+        val id = jdbc.sql("SELECT id::text FROM member WHERE login_id = '$loginId'").query(String::class.java).single()
+        assertEquals(id, me.json["id"])
         assertEquals(name, me.json["name"])
         assertEquals(role, me.json["role"])
     }

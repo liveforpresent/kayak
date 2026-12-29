@@ -6,7 +6,7 @@ import kayak.booking.domain.BookingDisplayStatus
 import java.time.OffsetDateTime
 
 internal data class CreateBookingResponse(
-    val id: Long,
+    val id: String,
     val placeId: String,
     val startAt: OffsetDateTime,
     val endAt: OffsetDateTime,
@@ -19,7 +19,7 @@ internal data class CreateBookingResponse(
 ) {
     companion object {
         fun from(result: CreateBookingResult): CreateBookingResponse = CreateBookingResponse(
-            result.id.value,
+            result.id.value.toString(),
             result.placeId.value,
             result.startAt.inKorea(),
             result.endAt.inKorea(),

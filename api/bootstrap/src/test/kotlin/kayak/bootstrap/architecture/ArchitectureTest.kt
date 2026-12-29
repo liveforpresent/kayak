@@ -132,6 +132,14 @@ class ArchitectureTest {
     fun `ARCH-26 Spring Security는 허용한 패키지에서만 참조한다`(classes: JavaClasses) =
         verify("ARCH-26", springSecurityIsLimited, classes)
 
+    @ArchTest
+    fun `ARCH-27 DB가 ID를 만들게 하지 않는다`(classes: JavaClasses) =
+        verify("ARCH-27", idsAreNotGeneratedByDatabase, classes)
+
+    @ArchTest
+    fun `ARCH-28 UUID는 common의 생성 함수에서만 만든다`(classes: JavaClasses) =
+        verify("ARCH-28", uuidsAreGeneratedOnlyInCommon, classes)
+
     private fun verify(id: String, rule: ArchRule, classes: JavaClasses) {
         if (id !in RULES_WITHOUT_TARGET) {
             rule.check(classes)

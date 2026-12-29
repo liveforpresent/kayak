@@ -21,8 +21,6 @@ class InitialMembersTest {
 
     /** 부르면 IllegalStateException이 아닌 NotImplementedError로 실패한다. */
     private object UnusedMemberRepository : MemberRepository {
-        override fun nextId(): MemberId = TODO()
-
         override fun add(member: Member) = TODO()
 
         override fun findById(id: MemberId): Member? = TODO()

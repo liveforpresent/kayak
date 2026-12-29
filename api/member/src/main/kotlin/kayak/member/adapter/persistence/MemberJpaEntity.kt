@@ -8,22 +8,25 @@ import jakarta.persistence.Table
 import kayak.member.domain.Member
 import kayak.member.domain.MemberId
 import kayak.member.domain.Role
+import java.util.UUID
+import kotlin.uuid.toJavaUuid
+import kotlin.uuid.toKotlinUuid
 
 @Entity
 @Table(name = "member")
 internal class MemberJpaEntity(
     @Id
-    var id: Long,
+    var id: UUID,
     var loginId: String,
     var name: String,
     @Enumerated(EnumType.STRING)
     var role: Role,
     var passwordHash: String,
 ) {
-    fun toDomain(): Member = Member(MemberId(id), loginId, name, role, passwordHash)
+    fun toDomain(): Member = Member(MemberId(id.toKotlinUuid()), loginId, name, role, passwordHash)
 
     companion object {
         fun from(member: Member): MemberJpaEntity =
-            MemberJpaEntity(member.id.value, member.loginId, member.name, member.role, member.passwordHash)
+            MemberJpaEntity(member.id.value.toJavaUuid(), member.loginId, member.name, member.role, member.passwordHash)
     }
 }

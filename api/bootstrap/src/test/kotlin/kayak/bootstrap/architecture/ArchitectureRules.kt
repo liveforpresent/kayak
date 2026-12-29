@@ -1,6 +1,7 @@
 package kayak.bootstrap.architecture
 
 import com.tngtech.archunit.base.DescribedPredicate
+import com.tngtech.archunit.core.domain.AccessTarget
 import com.tngtech.archunit.core.domain.AccessTarget.CodeUnitAccessTarget
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage
@@ -119,7 +120,7 @@ val systemTimeIsReadOnlyInBootstrap: ArchRule =
     classes().that().resideOutsideOfPackage("kayak.bootstrap..").should(
         satisfy("시스템 시각을 읽지 않는다") { origin ->
             origin.accessesFromSelf
-                .filter { (it.target as? CodeUnitAccessTarget)?.readsSystemTime() == true }
+                .filter { it.target.readsSystemTime() }
                 .map { it.description }
         },
     )
@@ -258,7 +259,9 @@ val domainHasNoPublicSetters: ArchRule =
 
 val domainDoesNotDependOnClock: ArchRule =
     noClasses().that().resideInAPackage(DOMAIN)
-        .should().dependOnClassesThat().haveFullyQualifiedName("java.time.Clock")
+        .should().dependOnClassesThat(
+            describe("java.time.Clock이나 kotlin.time.Clock이다") { it.name == "java.time.Clock" || it.isKotlinClock() },
+        )
 
 private val SETTER = Regex("set[^a-z].*")
 
@@ -283,11 +286,19 @@ private fun JavaClass.expectedLayerByName(): String? = when {
     else -> null
 }
 
-private fun CodeUnitAccessTarget.readsSystemTime(): Boolean = when {
+private fun AccessTarget.readsSystemTime(): Boolean = when {
     owner.name == "java.time.Clock" -> name.startsWith("system")
-    owner.packageName == "java.time" -> name == "now" && rawParameterTypes.none { it.name == "java.time.Clock" }
-    else -> false
+    owner.packageName == "java.time" -> name == "now" && parameterTypeNames().none { it == "java.time.Clock" }
+    owner.name == "java.lang.System" -> name == "currentTimeMillis" || name == "nanoTime"
+    owner.name == "java.util.Date" -> name == "<init>" && parameterTypeNames().isEmpty()
+    else -> owner.isKotlinClock()
 }
+
+private fun AccessTarget.parameterTypeNames(): List<String> =
+    (this as? CodeUnitAccessTarget)?.rawParameterTypes.orEmpty().map { it.name }
+
+/** `kotlin.time.Clock`과 그 안의 `System`. 시각은 java.time으로 통일한다(docs/adr/0007_TIME_STORAGE.md). */
+private fun JavaClass.isKotlinClock(): Boolean = outermost().name == "kotlin.time.Clock"
 
 private fun JavaMethod.isDataClassMethod(): Boolean = name.withoutMangling() in setOf("copy", "component1")
 

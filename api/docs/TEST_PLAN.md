@@ -90,7 +90,7 @@
 | ARCH-06 | common은 Spring과 JPA를 참조하지 않는다 | common 클래스에 `@Component`를 붙인다 |
 | ARCH-07 | domain, application, adapter의 의존 방향을 지킨다 | domain에서 application의 서비스를 쓴다 |
 | ARCH-08 | JPA 엔티티는 `data class`가 아니다(`copy`, `component1` 메서드가 없다) | 엔티티를 `data class`로 바꾼다 |
-| ARCH-09 | bootstrap 밖에서 `Instant.now()`, `LocalDate.now()`, `Clock.system*()`을 부르지 않는다(BR-10) | 서비스에서 `Instant.now()`를 부른다 |
+| ARCH-09 | bootstrap 밖에서 `Instant.now()`, `LocalDate.now()`, `Clock.system*()`, `System.currentTimeMillis()`, `System.nanoTime()`, `java.util.Date()`, `kotlin.time.Clock`을 부르지 않는다(BR-10) | 서비스에서 `Instant.now()`를 부른다 |
 | ARCH-10 | `application.port`의 인터페이스는 이름이 `Repository`로 끝난다 | `BookingRepository`를 `BookingStore`로 바꾼다 |
 | ARCH-11 | 포트를 구현한 클래스는 `adapter.persistence`에 있고 이름이 `PersistenceAdapter`로 끝난다 | `BookingPersistenceAdapter`를 `BookingStoreAdapter`로 바꾼다 |
 | ARCH-12 | `@Entity` 클래스는 `JpaEntity`, Spring Data 인터페이스는 `JpaRepository`로 끝난다 | `BookingJpaEntity`를 `BookingEntity`로 바꾼다 |
@@ -104,7 +104,7 @@
 | ARCH-20 | `Result`의 필드 타입에 애그리거트가 없다. `List` 같은 제네릭 안도 본다. JPA 엔티티는 ARCH-02가 막는다 | `CreateBookingResult`에 `Booking`을 담는다 |
 | ARCH-21 | 컨트롤러 함수의 파라미터와 반환 타입에 `Command`, `Query`, `Result`가 없다 | 컨트롤러가 `CreateBookingResult`를 반환한다 |
 | ARCH-22 | domain 클래스에 공개 setter가 없다 | `Booking`의 상태를 공개 `var`로 바꾼다 |
-| ARCH-23 | domain은 `java.time.Clock`을 참조하지 않는다 | `Booking`의 함수가 `Clock`을 받는다 |
+| ARCH-23 | domain은 `java.time.Clock`과 `kotlin.time.Clock`을 참조하지 않는다 | `Booking`의 함수가 `Clock`을 받는다 |
 
 - ARCH-10~23의 규칙은 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)가 원본이다.
 - 규칙마다 위의 방법으로 위반해 **그 검사가 실제로 실패하는지** 확인한다. 확인용 코드는 커밋하지 않고, 결과는 PR의 "테스트"에 적는다.

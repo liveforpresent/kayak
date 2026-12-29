@@ -1,6 +1,6 @@
 # 백엔드 아키텍처
 
-구현할 구조와 흐름을 설명한다. 규칙은 [DOMAIN_RULES.md](../../docs/DOMAIN_RULES.md), 결정 이유는 [ADR](../../docs/adr/), 검증 방법은 [TEST_PLAN.md](TEST_PLAN.md), 유스케이스와 API 목록은 [USE_CASES.md](USE_CASES.md)에 있다. 이름은 [용어집](../../docs/DOMAIN_RULES.md#용어집)을 따른다.
+구현할 구조와 흐름을 설명한다. 규칙은 [DOMAIN_RULES.md](../../docs/DOMAIN_RULES.md), 결정 이유는 [ADR](../../docs/adr/), 검증 방법은 [TEST_PLAN.md](TEST_PLAN.md), 유스케이스와 API 목록은 [USE_CASES.md](USE_CASES.md), 코드 규칙은 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)에 있다. 이름은 [용어집](../../docs/DOMAIN_RULES.md#용어집)을 따른다.
 
 ## 1. 구성도
 
@@ -44,23 +44,23 @@ flowchart TD
 ```text
 kayak.booking
 ├── domain                      # Booking, BookingPeriod, 예약 규칙
-├── application                 # 서비스와 트랜잭션
-│   └── port/out                # 저장소, 조회 전용 포트
+├── application                 # 유스케이스와 트랜잭션
+│   └── port                    # 저장소, 조회 전용 포트
 └── adapter
-    ├── in/web                  # 컨트롤러, 요청·응답 DTO
-    ├── in/scheduler            # 만료 정리
-    └── out/persistence         # JPA 엔티티, 저장소와 조회 구현
+    ├── web                     # 컨트롤러, 요청·응답 DTO
+    ├── scheduler               # 만료 정리
+    └── persistence             # JPA 엔티티, 저장소와 조회 구현
 kayak.place
 ├── domain                      # Place, OperatingHours, BookingTerms
-├── application (port/out)
+├── application (port)
 └── adapter
-    ├── in/web
-    ├── in/startup              # 장소 JSON 불러오기
-    └── out/persistence
+    ├── web
+    ├── startup                 # 장소 JSON 불러오기
+    └── persistence
 ```
 
-- 의존 방향은 `adapter → application → domain`이다. 컨트롤러는 application 서비스를 직접 호출한다.
-- `port/out`은 DB처럼 외부와 만나는 경계에만 만든다. 다른 모듈의 application을 호출할 때는 만들지 않는다.
+- 의존 방향은 `adapter → application → domain`이다. 컨트롤러는 유스케이스를 직접 호출한다.
+- 포트(`application/port`)는 DB처럼 외부와 만나는 경계에만 만든다. 다른 모듈의 application을 호출할 때는 만들지 않는다.
 - 다른 애그리거트의 domain에서는 다음만 참조한다.
 
 | 제공 | 타입 | 용도 |
@@ -206,7 +206,7 @@ CHECK (end_at <= original_end_at)
 ```mermaid
 sequenceDiagram
   participant C as 컨트롤러
-  participant S as BookingService
+  participant S as CreateBookingUseCase
   participant M as MemberService
   participant P as PlaceService
   participant D as DB
@@ -246,7 +246,7 @@ sequenceDiagram
 
 ## 6. 트랜잭션과 잠금
 
-- 트랜잭션은 application 서비스의 메서드 하나다. 격리 수준은 `READ COMMITTED`로 명시하고 OSIV는 끈다.
+- 트랜잭션은 유스케이스의 `execute` 하나다. 격리 수준은 `READ COMMITTED`로 명시하고 OSIV는 끈다.
 - 잠금은 항상 아래 표의 왼쪽에서 오른쪽 순서로 얻는다. 현재 시각은 마지막 잠금 뒤에 한 번만 읽는다(BR-10).
 
 | 작업 | 1. 예약자 | 2. 장소 | 3. 예약(ID순) |
@@ -282,7 +282,7 @@ sequenceDiagram
 | 확인 | 위치 |
 |---|---|
 | 로그인 여부, CSRF | bootstrap의 Spring Security. 로그인과 상태 확인을 뺀 모든 경로 |
-| 역할(관리자 기능) | application 서비스의 시작 부분. URL 규칙에만 의존하지 않음 |
+| 역할(관리자 기능) | 유스케이스의 시작 부분. URL 규칙에만 의존하지 않음 |
 | 본인 여부, 본인 예약 승인 금지 | booking 도메인. `Actor`로 판단 |
 | 타인 예약의 공개 범위(BR-04) | booking 조회. 구성원용 결과 타입에는 제목, 목적, 인원, 상태 항목이 없음 |
 

@@ -7,7 +7,7 @@
 - 모듈 의존은 booking → place → member, booking → member만 허용한다. 모든 모듈은 common을, bootstrap은 모든 모듈을 참조할 수 있다.
 - 모듈 안은 adapter → application → domain 방향이다. 어댑터는 `internal`로 선언하고, 다른 애그리거트는 application을 거쳐 접근한다.
 - 잠금은 예약자 → 장소 → 예약(ID순)으로 얻고, 현재 시각은 그 뒤에 한 번만 읽는다. 잠그기 전에 엔티티를 읽지 않는다.
-- 이름은 `docs/DOMAIN_RULES.md`의 용어집을 따른다.
+- 용어의 이름은 `docs/DOMAIN_RULES.md`의 용어집을, 패키지와 클래스 이름, JPA 엔티티 변환은 `api/docs/CODE_CONVENTIONS.md`를 따른다.
 - Spring Boot 3 방식의 코드와 의존성을 쓰지 말고, 불확실하면 공식 문서와 마이그레이션 가이드를 확인한다.
   - 공식 문서: https://docs.spring.io/spring-boot/
   - 마이그레이션 가이드: https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide

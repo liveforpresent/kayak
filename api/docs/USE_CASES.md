@@ -20,27 +20,27 @@
 | UC-01 | 로그인 | `login` | bootstrap | 처리 | 누구나 | REQ-01 | BR-01 | 상 | 2 |
 | UC-02 | 로그아웃 | `logout` | bootstrap | 처리 | 로그인 | REQ-01 | BR-01 | 중 | 2 |
 | UC-03 | 로그인한 사용자 확인 | `getCurrentMember` | bootstrap | 조회 | 로그인 | REQ-01, REQ-11 | BR-01 | 중 | 2 |
-| UC-04 | 예약 신청 | `create` | booking | 처리 | 로그인 | REQ-04, REQ-10, REQ-12 | BR-01, BR-02, BR-10~23, BR-27, BR-37, BR-41 | 상 | 5 |
-| UC-05 | 예약 변경 | `change` | booking | 처리 | 예약자 | REQ-06, REQ-12 | BR-03, BR-10~13, BR-15~23, BR-27, BR-29~33, BR-38, BR-41, BR-42 | 상 | 9 |
-| UC-06 | 본인 취소 | `cancel` | booking | 처리 | 예약자 | REQ-07 | BR-10, BR-27, BR-34, BR-41 | 상 | 8 |
-| UC-07 | 조기 반납 | `returnEarly` | booking | 처리 | 예약자 | REQ-07 | BR-10, BR-35 | 중 | 8 |
-| UC-08 | 승인 | `approve` | booking | 처리 | 관리자(타인) | REQ-08, REQ-12 | BR-10, BR-24, BR-25, BR-27, BR-37, BR-41, BR-42 | 상 | 7 |
-| UC-09 | 거절 | `reject` | booking | 처리 | 관리자(타인) | REQ-08 | BR-10, BR-26, BR-27, BR-42 | 상 | 7 |
-| UC-10 | 관리자 취소 | `cancelByAdmin` | booking | 처리 | 관리자(타인) | REQ-09, REQ-11 | BR-03, BR-10, BR-36, BR-42 | 중 | 8 |
-| UC-11 | 조기 종료 | `endEarly` | booking | 처리 | 관리자(타인) | REQ-09, REQ-11 | BR-03, BR-10, BR-35, BR-36, BR-42 | 중 | 8 |
+| UC-04 | 예약 신청 | `createBooking` | booking | 처리 | 로그인 | REQ-04, REQ-10, REQ-12 | BR-01, BR-02, BR-10~23, BR-27, BR-37, BR-41 | 상 | 4 |
+| UC-05 | 예약 변경 | `changeBooking` | booking | 처리 | 예약자 | REQ-06, REQ-12 | BR-03, BR-10~13, BR-15~23, BR-27, BR-29~33, BR-38, BR-41, BR-42 | 상 | 8 |
+| UC-06 | 본인 취소 | `cancelBooking` | booking | 처리 | 예약자 | REQ-07 | BR-10, BR-27, BR-34, BR-41 | 상 | 7 |
+| UC-07 | 조기 반납 | `returnBookingEarly` | booking | 처리 | 예약자 | REQ-07 | BR-10, BR-35 | 중 | 7 |
+| UC-08 | 승인 | `approveBooking` | booking | 처리 | 관리자(타인) | REQ-08, REQ-12 | BR-10, BR-24, BR-25, BR-27, BR-37, BR-41, BR-42 | 상 | 6 |
+| UC-09 | 거절 | `rejectBooking` | booking | 처리 | 관리자(타인) | REQ-08 | BR-10, BR-26, BR-27, BR-42 | 상 | 6 |
+| UC-10 | 관리자 취소 | `cancelBookingByAdmin` | booking | 처리 | 관리자(타인) | REQ-09, REQ-11 | BR-03, BR-10, BR-36, BR-42 | 중 | 7 |
+| UC-11 | 조기 종료 | `endBookingEarly` | booking | 처리 | 관리자(타인) | REQ-09, REQ-11 | BR-03, BR-10, BR-35, BR-36, BR-42 | 중 | 7 |
 | UC-12 | 장소 탐색 | `searchPlaces` | place | 조회 | 로그인 | REQ-03 | BR-05 | 상 | 3 |
-| UC-13 | 빈 장소 검색 | `searchAvailablePlaces` | booking | 조회 | 로그인 | REQ-03 | BR-05, BR-11~19, BR-22, BR-27, BR-37 | 중 | 6 |
-| UC-14 | 장소 일정 | `getPlaceSchedule` | booking | 조회 | 로그인 | REQ-03, REQ-05, REQ-11 | BR-04, BR-05, BR-27, BR-39, BR-44 | 상 | 6 |
-| UC-15 | 내 예약 | `listMyBookings` | booking | 조회 | 로그인 | REQ-05 | BR-27, BR-39, BR-40, BR-45, BR-46 | 상 | 5 |
-| UC-16 | 예약 상세 | `getBooking` | booking | 조회 | 예약자, 관리자 | REQ-05, REQ-11 | BR-04, BR-27, BR-39, BR-42, BR-43 | 하 | 11 |
-| UC-17 | 예약 이력 | `getBookingHistory` | booking | 조회 | 예약자, 관리자 | REQ-05, REQ-11 | BR-40, BR-43 | 하 | 11 |
-| UC-18 | 승인 대기 목록 | `listPendingBookings` | booking | 조회 | 관리자 | REQ-08 | BR-27, BR-28, BR-46 | 상 | 7 |
-| UC-19 | 점검 영향 예약 | `listAffectedBookings` | booking | 조회 | 관리자 | REQ-09, REQ-11 | BR-27, BR-37, BR-39, BR-46, BR-47 | 중 | 10 |
-| UC-20 | 장소 설정 변경 | `changeSettings` | place | 처리 | 관리자 | REQ-09, REQ-12 | BR-07, BR-08, BR-09, BR-37, BR-42 | 중 | 10 |
-| UC-21 | 장소 설정 이력 | `getPlaceHistory` | place | 조회 | 관리자 | REQ-09, REQ-11 | BR-08, BR-40 | 하 | 10 |
+| UC-13 | 빈 장소 검색 | `searchAvailablePlaces` | booking | 조회 | 로그인 | REQ-03 | BR-05, BR-11~19, BR-22, BR-27, BR-37 | 중 | 5 |
+| UC-14 | 장소 일정 | `getPlaceSchedule` | booking | 조회 | 로그인 | REQ-03, REQ-05, REQ-11 | BR-04, BR-05, BR-27, BR-39, BR-44 | 상 | 5 |
+| UC-15 | 내 예약 | `listMyBookings` | booking | 조회 | 로그인 | REQ-05 | BR-27, BR-39, BR-40, BR-45, BR-46 | 상 | 4 |
+| UC-16 | 예약 상세 | `getBooking` | booking | 조회 | 예약자, 관리자 | REQ-05, REQ-11 | BR-04, BR-27, BR-39, BR-42, BR-43 | 하 | 10 |
+| UC-17 | 예약 이력 | `getBookingHistory` | booking | 조회 | 예약자, 관리자 | REQ-05, REQ-11 | BR-40, BR-43 | 하 | 10 |
+| UC-18 | 승인 대기 목록 | `listPendingBookings` | booking | 조회 | 관리자 | REQ-08 | BR-27, BR-28, BR-46 | 상 | 6 |
+| UC-19 | 점검 영향 예약 | `listAffectedBookings` | booking | 조회 | 관리자 | REQ-09, REQ-11 | BR-27, BR-37, BR-39, BR-46, BR-47 | 중 | 9 |
+| UC-20 | 장소 설정 변경 | `changePlaceSettings` | place | 처리 | 관리자 | REQ-09, REQ-12 | BR-07, BR-08, BR-09, BR-37, BR-42 | 중 | 9 |
+| UC-21 | 장소 설정 이력 | `getPlaceHistory` | place | 조회 | 관리자 | REQ-09, REQ-11 | BR-08, BR-40 | 하 | 9 |
 | UC-22 | 초기 계정 추가 | `addInitialMembers` | bootstrap | 내부 | 시작할 때 | REQ-01, REQ-14 | BR-01 | 상 | 2 |
 | UC-23 | 장소 JSON 불러오기 | `importPlaces` | place | 내부 | 시작할 때 | REQ-02, REQ-12, REQ-14 | BR-06, BR-07 | 상 | 3 |
-| UC-24 | 승인 대기 만료 정리 | `expirePending` | booking | 내부 | 1분마다 | REQ-08, REQ-12 | BR-27, BR-40 | 중 | 7 |
+| UC-24 | 승인 대기 만료 정리 | `expirePendingBookings` | booking | 내부 | 1분마다 | REQ-08, REQ-12 | BR-27, BR-40 | 중 | 6 |
 
 - 시간대를 지정한 검색은 예약 현황이 필요해 booking이 맡는다(UC-13). place는 booking을 참조할 수 없다.
 - 관리자는 거절, 취소, 만료된 타인 예약과 그 이력(UC-17)을 장소 일정(UC-14)의 별도 조건으로 찾는다(BR-44).
@@ -62,23 +62,23 @@
 | `POST /api/auth/logout` | UC-02 | 204 | - | 중 | 2 |
 | `GET /api/auth/me` | UC-03 | 200 | - | 중 | 2 |
 | `GET /api/places` | UC-12 | 200 | - | 상 | 3 |
-| `GET /api/places/available` | UC-13 | 200 | - | 중 | 6 |
-| `GET /api/places/{id}/schedule` | UC-14 | 200 | - | 상 | 6 |
-| `POST /api/bookings` | UC-04 | 201 | - | 상 | 5 |
-| `GET /api/bookings/me` | UC-15 | 200 | - | 상 | 5 |
-| `GET /api/bookings/{id}` | UC-16 | 200 | - | 하 | 11 |
-| `GET /api/bookings/{id}/history` | UC-17 | 200 | - | 하 | 11 |
-| `POST /api/bookings/{id}/change` | UC-05 | 200 | 필수 | 상 | 9 |
-| `POST /api/bookings/{id}/cancel` | UC-06 | 200 | - | 상 | 8 |
-| `POST /api/bookings/{id}/return-early` | UC-07 | 200 | - | 중 | 8 |
-| `GET /api/admin/bookings/pending` | UC-18 | 200 | - | 상 | 7 |
-| `POST /api/admin/bookings/{id}/approve` | UC-08 | 200 | 필수 | 상 | 7 |
-| `POST /api/admin/bookings/{id}/reject` | UC-09 | 200 | 필수 | 상 | 7 |
-| `POST /api/admin/bookings/{id}/cancel` | UC-10 | 200 | 필수 | 중 | 8 |
-| `POST /api/admin/bookings/{id}/end-early` | UC-11 | 200 | 필수 | 중 | 8 |
-| `PUT /api/admin/places/{id}/settings` | UC-20 | 200 | 필수 | 중 | 10 |
-| `GET /api/admin/places/{id}/history` | UC-21 | 200 | - | 하 | 10 |
-| `GET /api/admin/places/{id}/affected-bookings` | UC-19 | 200 | - | 중 | 10 |
+| `GET /api/places/available` | UC-13 | 200 | - | 중 | 5 |
+| `GET /api/places/{id}/schedule` | UC-14 | 200 | - | 상 | 5 |
+| `POST /api/bookings` | UC-04 | 201 | - | 상 | 4 |
+| `GET /api/bookings/me` | UC-15 | 200 | - | 상 | 4 |
+| `GET /api/bookings/{id}` | UC-16 | 200 | - | 하 | 10 |
+| `GET /api/bookings/{id}/history` | UC-17 | 200 | - | 하 | 10 |
+| `POST /api/bookings/{id}/change` | UC-05 | 200 | 필수 | 상 | 8 |
+| `POST /api/bookings/{id}/cancel` | UC-06 | 200 | - | 상 | 7 |
+| `POST /api/bookings/{id}/return-early` | UC-07 | 200 | - | 중 | 7 |
+| `GET /api/admin/bookings/pending` | UC-18 | 200 | - | 상 | 6 |
+| `POST /api/admin/bookings/{id}/approve` | UC-08 | 200 | 필수 | 상 | 6 |
+| `POST /api/admin/bookings/{id}/reject` | UC-09 | 200 | 필수 | 상 | 6 |
+| `POST /api/admin/bookings/{id}/cancel` | UC-10 | 200 | 필수 | 중 | 7 |
+| `POST /api/admin/bookings/{id}/end-early` | UC-11 | 200 | 필수 | 중 | 7 |
+| `PUT /api/admin/places/{id}/settings` | UC-20 | 200 | 필수 | 중 | 9 |
+| `GET /api/admin/places/{id}/history` | UC-21 | 200 | - | 하 | 9 |
+| `GET /api/admin/places/{id}/affected-bookings` | UC-19 | 200 | - | 중 | 9 |
 
 ## 3. 오류
 
@@ -127,19 +127,19 @@
 
 | 순서 | 묶음 | UC | 브랜치 | 이 순서인 이유 | 함께 확인 |
 |---|---|---|---|---|---|
-| 1 | 뼈대와 CI | 없음 | `chore/api-skeleton` | 아키텍처 검사를 첫 기능보다 먼저 만들고, 이후의 모든 PR에서 GitHub Actions로 전체 테스트를 실행한다 | INF-01(격리 수준, `lock_timeout`) |
-| 2 | 계정과 로그인 | UC-22, UC-01, UC-02, UC-03 | `feat/member-auth` | 모든 기능에 로그인이 필요하다 | INF-03, INF-05(로그인, 로그아웃) |
+| 1 | 뼈대와 compose | 없음 | `chore/skeleton` | 아키텍처 검사, CI, 실행 환경을 첫 기능보다 먼저 만들어 이후의 모든 PR에서 전체 테스트와 이미지 빌드를 확인한다 | INF-01, INF-04(DB 비밀번호) |
+| 2 | 계정과 로그인 | UC-22, UC-01, UC-02, UC-03 | `feat/member-auth` | 모든 기능에 로그인이 필요하다 | INF-03, INF-04(계정 비밀번호), INF-05(로그인, 로그아웃) |
 | 3 | 장소 불러오기와 탐색 | UC-23, UC-12 | `feat/place-search` | 예약하려면 장소가 있어야 한다 | INF-03 |
-| 4 | 실행 환경 | 없음 | `chore/compose` | 계정과 장소가 있어야 시작 과정을 끝까지 확인할 수 있다. `secrets-init`, `db`, `api`를 만든다 | INF-01(이미지 태그), INF-04 |
-| 5 | 예약 신청 | UC-04, UC-15 | `feat/booking-create` | 시간 규칙, 잠금, 이력 저장의 바탕이 된다 | INF-02, INF-03, INF-05(신청) |
-| 6 | 예약 현황 | UC-14, UC-13 | `feat/booking-schedule` | 탐색에서 신청까지의 흐름을 완성한다 | |
-| 7 | 승인 | UC-18, UC-08, UC-09, UC-24 | `feat/booking-approval` | 승인 대기 예약을 끝까지 처리한다 | |
-| 8 | 취소와 조기 종료 | UC-06, UC-07, UC-10, UC-11 | `feat/booking-cancel` | 종료 시각 계산을 함께 쓴다 | |
-| 9 | 예약 변경 | UC-05 | `feat/booking-change` | 신청의 검사와 승인의 상태 전이를 모두 쓴다 | |
-| 10 | 장소 운영 | UC-20, UC-21, UC-19 | `feat/place-settings` | 영향받는 예약을 처리할 7, 8번 기능이 먼저 필요하다 | |
-| 11 | 예약 상세와 이력 | UC-16, UC-17 | `feat/booking-detail` | 처리 결과와 사유는 "내 예약"에서 이미 볼 수 있다 | |
-| 12 | 화면 | 없음 | `feat/web-core` | API가 정해진 뒤 핵심 흐름만 만든다(REQ-16). `web`을 compose에 추가한다 | |
-| 13 | README | 없음 | `docs/readme` | 새로 클론해 적힌 명령대로 실행하며 REQ-13과 REQ-14를 확인한다 | INF-04 |
+| 4 | 예약 신청 | UC-04, UC-15 | `feat/booking-create` | 시간 규칙, 잠금, 이력 저장의 바탕이 된다 | INF-02, INF-03, INF-05(신청), INF-06(만료 저장) |
+| 5 | 예약 현황 | UC-14, UC-13 | `feat/booking-schedule` | 탐색에서 신청까지의 흐름을 완성한다 | |
+| 6 | 승인 | UC-18, UC-08, UC-09, UC-24 | `feat/booking-approval` | 승인 대기 예약을 끝까지 처리한다 | |
+| 7 | 취소와 조기 종료 | UC-06, UC-07, UC-10, UC-11 | `feat/booking-cancel` | 종료 시각 계산을 함께 쓴다 | |
+| 8 | 예약 변경 | UC-05 | `feat/booking-change` | 신청의 검사와 승인의 상태 전이를 모두 쓴다 | |
+| 9 | 장소 운영 | UC-20, UC-21, UC-19 | `feat/place-settings` | 영향받는 예약을 처리할 6, 7번 기능이 먼저 필요하다 | INF-06(장소) |
+| 10 | 예약 상세와 이력 | UC-16, UC-17 | `feat/booking-detail` | 처리 결과와 사유는 "내 예약"에서 이미 볼 수 있다 | |
+| 11 | 화면 | 없음 | `feat/web-core` | API가 정해진 뒤 핵심 흐름만 만든다(REQ-16). 1번에서 만든 `web`에 업무 화면을 더한다 | |
+| 12 | README 마무리 | 없음 | `docs/readme` | 새로 클론해 적힌 명령대로 실행하며 REQ-13과 REQ-14를 확인한다 | INF-04 |
 
+- 1번은 업무 기능 없이 실행되는 것까지 만든다. compose에는 DB 비밀번호만 만드는 `secrets-init`, `db`, `api`와 api 상태만 보여주는 `web`을 두고, README에는 실행과 테스트 방법을 적는다. 계정 비밀번호는 2번에서 추가한다.
 - 이력 저장은 조회(UC-17, UC-21)보다 먼저, 내용을 바꾸는 기능과 함께 만든다([ADR 0010](../../docs/adr/0010_HISTORY_STORAGE.md)).
-- 뒤 묶음의 기능이 있어야 하는 반례는 그 묶음에서 확인한다. 예: TC-30은 8번, TC-18의 인원 변경은 10번.
+- 뒤 묶음의 기능이 있어야 하는 반례는 그 묶음에서 확인한다. 예: TC-30은 7번, TC-18의 인원 변경은 9번.

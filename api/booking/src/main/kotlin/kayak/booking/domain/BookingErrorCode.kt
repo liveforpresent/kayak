@@ -6,6 +6,7 @@ import kayak.common.ErrorKind
 
 internal enum class BookingErrorCode(override val kind: ErrorKind) : ErrorCode {
     INVALID_REQUEST(ErrorKind.INVALID),
+    QUERY_LIMIT_EXCEEDED(ErrorKind.INVALID),
     PLACE_TIME_OVERLAP(ErrorKind.CONFLICT),
     BOOKER_TIME_OVERLAP(ErrorKind.CONFLICT),
     INVALID_BOOKING_TIME(ErrorKind.RULE_VIOLATION),

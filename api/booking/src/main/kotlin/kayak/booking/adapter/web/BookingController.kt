@@ -3,9 +3,14 @@ package kayak.booking.adapter.web
 import jakarta.validation.Valid
 import kayak.booking.adapter.web.dto.CreateBookingRequest
 import kayak.booking.adapter.web.dto.CreateBookingResponse
+import kayak.booking.adapter.web.dto.ListMyBookingsRequest
+import kayak.booking.adapter.web.dto.ListMyBookingsResponse
 import kayak.booking.application.CreateBookingUseCase
+import kayak.booking.application.ListMyBookingsUseCase
 import kayak.member.domain.Actor
 import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -14,9 +19,16 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/bookings")
-internal class BookingController(private val createBookingUseCase: CreateBookingUseCase) {
+internal class BookingController(
+    private val createBookingUseCase: CreateBookingUseCase,
+    private val listMyBookingsUseCase: ListMyBookingsUseCase,
+) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun createBooking(actor: Actor, @Valid @RequestBody request: CreateBookingRequest): CreateBookingResponse =
         CreateBookingResponse.from(createBookingUseCase.execute(request.toCommand(actor)))
+
+    @GetMapping("/me")
+    fun listMyBookings(actor: Actor, @ModelAttribute request: ListMyBookingsRequest): ListMyBookingsResponse =
+        ListMyBookingsResponse.from(listMyBookingsUseCase.execute(request.toQuery(actor)))
 }

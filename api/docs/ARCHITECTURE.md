@@ -121,7 +121,8 @@ kayak.member
 | 장소 설정 변경 | Place | - | - |
 | 장소 탐색(시간대 없음, BR-05) | - | - | Place |
 | 빈 장소 검색(BR-05), 장소 일정(BR-44), 점검 영향 예약(BR-47) | - | - | Booking, Place, Member(이름) |
-| 내 예약(BR-45), 승인 대기 목록(BR-28), 예약 상세(BR-43) | - | - | Booking, Place, Member(이름) |
+| 내 예약(BR-45) | - | - | Booking, Place |
+| 승인 대기 목록(BR-28), 예약 상세(BR-43) | - | - | Booking, Place, Member(이름) |
 | 예약 이력(BR-40) | - | - | Booking, Member(이름) |
 | 장소 설정 이력(BR-40) | - | - | Place, Member(이름) |
 
@@ -209,7 +210,7 @@ CHECK (end_at <= original_end_at)
 - 원래 종료 시각은 `original_end_at`에 저장한다(BR-45). 신청과 변경은 `end_at`과 같은 값을 넣고, 조기 반납과 조기 종료는 `end_at`만 줄인다. 이력에서 계산하지 않는 이유는 "내 예약"을 이 값으로 거르고 페이지를 나누기 때문이다. 겹침 검사와 EXCLUDE 제약은 `end_at`만 쓴다.
 - 조기 반납과 조기 종료의 구분과 사유는 이력에서 읽는다([ADR 0010](../../docs/adr/0010_HISTORY_STORAGE.md)).
 - 상태와 역할은 `text`와 `CHECK`로 저장한다. 이용 중과 종료는 저장하지 않고 계산한다(BR-39).
-- 예약 ID는 시퀀스로 만든다. 만료 정리와 승인 대기 목록을 위해 `(status, start_at)` 인덱스를 둔다.
+- 예약 ID는 시퀀스로 만든다. 만료 정리와 승인 대기 목록을 위해 `(status, start_at)` 인덱스를, "내 예약"을 위해 `(booker_id, start_at, id)` 인덱스를 둔다.
 
 ## 5. 예약 흐름
 

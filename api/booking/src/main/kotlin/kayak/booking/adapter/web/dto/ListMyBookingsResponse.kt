@@ -1,0 +1,55 @@
+package kayak.booking.adapter.web.dto
+
+import kayak.booking.adapter.web.inKorea
+import kayak.booking.application.ListMyBookingsResult
+import kayak.booking.domain.BookingDisplayStatus
+import java.time.OffsetDateTime
+
+/** [totalCount]는 모든 페이지를 합친 건수다. */
+internal data class ListMyBookingsResponse(
+    val bookings: List<Booking>,
+    val page: Int,
+    val size: Int,
+    val totalCount: Long,
+) {
+    data class Booking(
+        val id: Long,
+        val placeId: String,
+        val placeName: String,
+        val building: String,
+        val floor: Int,
+        val startAt: OffsetDateTime,
+        val endAt: OffsetDateTime,
+        val title: String,
+        val purpose: String,
+        val attendeeCount: Int,
+        val status: BookingDisplayStatus,
+        val createdAt: OffsetDateTime,
+        val version: Long,
+    )
+
+    companion object {
+        fun from(result: ListMyBookingsResult): ListMyBookingsResponse = ListMyBookingsResponse(
+            result.bookings.map { it.toBooking() },
+            result.page,
+            result.size,
+            result.totalCount,
+        )
+
+        private fun ListMyBookingsResult.Item.toBooking() = Booking(
+            id.value,
+            placeId.value,
+            placeName,
+            building,
+            floor,
+            startAt.inKorea(),
+            endAt.inKorea(),
+            title,
+            purpose,
+            attendeeCount,
+            status,
+            createdAt.inKorea(),
+            version,
+        )
+    }
+}

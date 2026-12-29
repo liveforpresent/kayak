@@ -27,6 +27,14 @@ internal val BookingTerms.maxMinutes: Int get() = maxBookingMinutes ?: DEFAULT_M
 internal class BookingRules(private val terms: BookingTerms, now: Instant) {
     private val now = now.truncatedTo(ChronoUnit.SECONDS)
 
+    /**
+     * 장소 설정과 현재 시각으로만 보면 [period]에 예약할 수 있는지. 빈 장소 검색이 쓴다(BR-05).
+     * 정원과 겹침은 검색 조건이 거르고, 예약자의 다른 예약은 신청할 때 검사한다.
+     */
+    fun allowsPeriod(period: BookingPeriod): Boolean =
+        !terms.inMaintenance && startsInTime(period) && isWithinWindow(period) &&
+            isWithinOperatingHours(period) && isWithinMaxDuration(period)
+
     /** 신규 신청의 모든 조건을 검사한다. 여러 개를 어기면 먼저 걸린 이유로 거절한다(api/docs/USE_CASES.md 3장). */
     fun checkNew(
         period: BookingPeriod,
@@ -48,39 +56,48 @@ internal class BookingRules(private val terms: BookingTerms, now: Instant) {
     }
 
     /** BR-13, BR-14 */
-    private fun checkStart(period: BookingPeriod) {
+    private fun startsInTime(period: BookingPeriod): Boolean {
         val inCurrentSlot = now < period.startAt.plus(SLOT_MINUTES, ChronoUnit.MINUTES)
         val immediateUse = !terms.requiresApproval && inCurrentSlot
-        requireRule(now < period.startAt || immediateUse, BookingErrorCode.START_TIME_PASSED) {
-            "시작 시각이 이미 지났습니다."
-        }
+        return now < period.startAt || immediateUse
     }
+
+    private fun checkStart(period: BookingPeriod) =
+        requireRule(startsInTime(period), BookingErrorCode.START_TIME_PASSED) { "시작 시각이 이미 지났습니다." }
 
     /** BR-15 */
-    private fun checkWindow(period: BookingPeriod) {
-        val days = if (terms.requiresApproval) APPROVAL_WINDOW_DAYS else WINDOW_DAYS
-        val lastDate = now.atZone(KOREA).toLocalDate().plusDays(days)
-        requireRule(period.startAt.atZone(KOREA).toLocalDate() <= lastDate, BookingErrorCode.BOOKING_WINDOW_EXCEEDED) {
-            "이 장소는 ${days}일 후까지 예약할 수 있습니다."
-        }
+    private val windowDays = if (terms.requiresApproval) APPROVAL_WINDOW_DAYS else WINDOW_DAYS
+
+    private fun isWithinWindow(period: BookingPeriod): Boolean {
+        val lastDate = now.atZone(KOREA).toLocalDate().plusDays(windowDays)
+        return period.startAt.atZone(KOREA).toLocalDate() <= lastDate
     }
 
+    private fun checkWindow(period: BookingPeriod) =
+        requireRule(isWithinWindow(period), BookingErrorCode.BOOKING_WINDOW_EXCEEDED) {
+            "이 장소는 ${windowDays}일 후까지 예약할 수 있습니다."
+        }
+
     /** BR-16, BR-17. 종료도 시작 날짜의 자정부터 세므로 자정을 넘으면 1440보다 커서 운영시간을 벗어난다. */
-    private fun checkOperatingHours(period: BookingPeriod) {
-        val hours = terms.operatingHours ?: return
-        if (hours.openMinute == 0 && hours.closeMinute == MINUTES_OF_DAY) return
+    private fun isWithinOperatingHours(period: BookingPeriod): Boolean {
+        val hours = terms.operatingHours ?: return true
+        if (hours.openMinute == 0 && hours.closeMinute == MINUTES_OF_DAY) return true
         val midnight = period.startAt.atZone(KOREA).toLocalDate().atStartOfDay(KOREA).toInstant()
         val startMinute = Duration.between(midnight, period.startAt).toMinutes()
         val endMinute = Duration.between(midnight, period.endAt).toMinutes()
-        requireRule(
-            startMinute >= hours.openMinute && endMinute <= hours.closeMinute,
-            BookingErrorCode.OUTSIDE_OPERATING_HOURS,
-        ) { "운영시간 안에서만 예약할 수 있습니다." }
+        return startMinute >= hours.openMinute && endMinute <= hours.closeMinute
     }
 
+    private fun checkOperatingHours(period: BookingPeriod) =
+        requireRule(isWithinOperatingHours(period), BookingErrorCode.OUTSIDE_OPERATING_HOURS) {
+            "운영시간 안에서만 예약할 수 있습니다."
+        }
+
     /** BR-18, BR-19 */
+    private fun isWithinMaxDuration(period: BookingPeriod): Boolean = period.minutes <= terms.maxMinutes
+
     private fun checkDuration(period: BookingPeriod) =
-        requireRule(period.minutes <= terms.maxMinutes, BookingErrorCode.MAX_DURATION_EXCEEDED) {
+        requireRule(isWithinMaxDuration(period), BookingErrorCode.MAX_DURATION_EXCEEDED) {
             "이 장소는 한 번에 ${terms.maxMinutes}분까지 예약할 수 있습니다."
         }
 

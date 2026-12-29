@@ -2,8 +2,10 @@ package kayak.booking.application.port
 
 import kayak.booking.application.dto.GetPlaceScheduleResult
 import kayak.booking.application.dto.ListMyBookingsResult
+import kayak.booking.application.dto.SearchAvailablePlacesQuery
 import kayak.booking.domain.BookingListPeriod
 import kayak.booking.domain.BookingPage
+import kayak.booking.domain.BookingPeriod
 import kayak.booking.domain.SchedulePeriod
 import kayak.member.domain.Actor
 import kayak.member.domain.MemberId
@@ -28,4 +30,11 @@ internal interface BookingQueryRepository {
         includeInactive: Boolean,
         now: Instant,
     ): List<GetPlaceScheduleResult.Item>
+
+    /** 장소 조건에 맞고 [period]에 시간대를 차지하는 예약이 없는 장소를 ID순으로 읽는다. */
+    fun findPlacesWithoutOverlap(
+        query: SearchAvailablePlacesQuery,
+        period: BookingPeriod,
+        now: Instant,
+    ): List<PlaceCandidate>
 }

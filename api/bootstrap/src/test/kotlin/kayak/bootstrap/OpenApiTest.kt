@@ -29,6 +29,8 @@ class OpenApiTest(@LocalServerPort port: Int) {
         assertEquals(setOf("period", "page", "size"), mine.toSet())
         val schedule: List<String> = JsonPath.read(docs, "$.paths['/api/places/{id}/schedule'].get.parameters[*].name")
         assertEquals(setOf("id", "startDate", "endDate", "includeInactive"), schedule.toSet())
+        val available: List<String> = JsonPath.read(docs, "$.paths['/api/places/available'].get.parameters[?(@.required == true)].name")
+        assertEquals(setOf("startAt", "endAt"), available.toSet())
         val me: Map<String, Any?> = JsonPath.read(docs, "$.paths['/api/auth/me'].get")
         assertEquals(null, me["parameters"])
     }
@@ -42,5 +44,6 @@ class OpenApiTest(@LocalServerPort port: Int) {
             JsonPath.read<Map<String, Any?>>(docs, "$.components.schemas['$schema'].properties").keys
         assertEquals(setOf("startAt", "endAt", "bookerName", "details"), fields("ScheduledBooking"))
         assertEquals(true, "placeName" in fields("Booking"))
+        assertEquals(fields("Place"), fields("AvailablePlace"))
     }
 }

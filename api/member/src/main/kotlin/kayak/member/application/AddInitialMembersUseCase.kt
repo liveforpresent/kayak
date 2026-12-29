@@ -1,5 +1,6 @@
 package kayak.member.application
 
+import kayak.member.application.dto.AddInitialMembersCommand
 import kayak.member.application.port.MemberRepository
 import kayak.member.domain.Member
 import org.springframework.stereotype.Service

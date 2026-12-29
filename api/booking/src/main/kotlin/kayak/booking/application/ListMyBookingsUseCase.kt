@@ -1,5 +1,7 @@
 package kayak.booking.application
 
+import kayak.booking.application.dto.ListMyBookingsQuery
+import kayak.booking.application.dto.ListMyBookingsResult
 import kayak.booking.application.port.BookingQueryRepository
 import kayak.booking.domain.BookingPage
 import org.springframework.stereotype.Service

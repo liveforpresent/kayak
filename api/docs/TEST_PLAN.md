@@ -95,7 +95,7 @@
 | ARCH-11 | 포트를 구현한 클래스는 `adapter.persistence`에 있고 이름이 `PersistenceAdapter`로 끝난다 | `BookingPersistenceAdapter`를 `BookingStoreAdapter`로 바꾼다 |
 | ARCH-12 | `@Entity` 클래스는 `JpaEntity`, Spring Data 인터페이스는 `JpaRepository`로 끝난다 | `BookingJpaEntity`를 `BookingEntity`로 바꾼다 |
 | ARCH-13 | `@RestController` 클래스는 이름이 `Controller`로 끝난다 | `BookingController`를 `BookingApi`로 바꾼다 |
-| ARCH-14 | booking, place, member에서 `UseCase`, `Command`, `Query`, `Result`로 끝나는 클래스는 application에, `Request`, `Response`로 끝나는 클래스는 `adapter.web.dto`에 있다 | `CreateBookingRequest`를 `adapter.web`으로 옮긴다 |
+| ARCH-14 | booking, place, member에서 `UseCase`로 끝나는 클래스는 application 루트에, `Command`, `Query`, `Result`로 끝나는 클래스는 `application.dto`에, `Request`, `Response`로 끝나는 클래스는 `adapter.web.dto`에 있다. application 루트와 `application.dto`의 하위 패키지는 허용하지 않는다 | `CreateBookingCommand`를 application 루트로, `CreateBookingUseCase`를 `application.dto`로 옮긴다 |
 | ARCH-15 | 클래스 이름이 `Impl`, `Manager`, `Helper`, `Util`로 끝나지 않는다 | `BookingHelper`를 만든다 |
 | ARCH-16 | `UseCase`로 끝나는 타입은 인터페이스가 아니고 공개 함수가 `execute` 하나다 | 유스케이스에 공개 함수를 하나 더 만든다 |
 | ARCH-17 | 유스케이스는 다른 유스케이스를 참조하지 않는다 | `CreateBookingUseCase`가 다른 유스케이스를 주입받는다 |

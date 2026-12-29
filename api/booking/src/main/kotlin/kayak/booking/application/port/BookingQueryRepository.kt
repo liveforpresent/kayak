@@ -1,6 +1,6 @@
 package kayak.booking.application.port
 
-import kayak.booking.application.ListMyBookingsResult
+import kayak.booking.application.dto.ListMyBookingsResult
 import kayak.booking.domain.BookingListPeriod
 import kayak.booking.domain.BookingPage
 import kayak.member.domain.MemberId

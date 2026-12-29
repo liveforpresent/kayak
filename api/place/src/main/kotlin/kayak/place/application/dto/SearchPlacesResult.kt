@@ -1,4 +1,4 @@
-package kayak.place.application
+package kayak.place.application.dto
 
 import kayak.place.domain.PlaceId
 import kayak.place.domain.PlaceStatus

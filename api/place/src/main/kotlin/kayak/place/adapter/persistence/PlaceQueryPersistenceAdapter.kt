@@ -1,7 +1,7 @@
 package kayak.place.adapter.persistence
 
-import kayak.place.application.SearchPlacesQuery
-import kayak.place.application.SearchPlacesResult
+import kayak.place.application.dto.SearchPlacesQuery
+import kayak.place.application.dto.SearchPlacesResult
 import kayak.place.application.port.PlaceQueryRepository
 import kayak.place.domain.PlaceId
 import kayak.place.domain.PlaceStatus

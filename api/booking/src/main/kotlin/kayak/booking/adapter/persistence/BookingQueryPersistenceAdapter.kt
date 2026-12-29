@@ -1,6 +1,6 @@
 package kayak.booking.adapter.persistence
 
-import kayak.booking.application.ListMyBookingsResult
+import kayak.booking.application.dto.ListMyBookingsResult
 import kayak.booking.application.port.BookingQueryRepository
 import kayak.booking.domain.BookingId
 import kayak.booking.domain.BookingListPeriod

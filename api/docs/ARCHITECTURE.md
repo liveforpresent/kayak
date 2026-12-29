@@ -46,6 +46,7 @@ flowchart TD
 kayak.booking
 ├── domain                      # Booking, BookingPeriod, 예약 규칙
 ├── application                 # 유스케이스와 트랜잭션
+│   ├── dto                     # 유스케이스의 입력과 출력
 │   └── port                    # 저장소, 조회 전용 포트
 └── adapter
     ├── web                     # 컨트롤러
@@ -54,14 +55,14 @@ kayak.booking
     └── persistence             # JPA 엔티티, 저장소와 조회 구현
 kayak.place
 ├── domain                      # Place, OperatingHours, BookingTerms
-├── application (port)
+├── application (dto, port)
 └── adapter
     ├── web (dto)
     ├── startup                 # 장소 JSON 불러오기
     └── persistence
 kayak.member
 ├── domain                      # Member, MemberId, Role, Actor
-├── application (port)
+├── application (dto, port)
 └── adapter
     ├── security                # Spring Security 설정, 로그인 계정 조회, Actor 인자
     ├── startup                 # 초기 계정 추가

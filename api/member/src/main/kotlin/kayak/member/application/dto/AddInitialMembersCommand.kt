@@ -1,4 +1,4 @@
-package kayak.member.application
+package kayak.member.application.dto
 
 import kayak.member.domain.Role
 

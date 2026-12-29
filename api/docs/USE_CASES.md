@@ -54,6 +54,7 @@
 
 - 로그인은 폼 형식(`application/x-www-form-urlencoded`)의 `username`과 `password`로 받는다. Spring Security가 처리하므로 OpenAPI에 나오지 않는다. 나머지 요청의 본문은 JSON이다.
 - `GET /api/auth/me`는 ID, 이름, 역할만 응답한다.
+- `GET /api/places`는 결과를 ID순으로 응답한다. 빈 조건(`building=`)은 지정하지 않은 것으로 보고, 장비를 여러 개 고를 때는 `amenities`를 여러 번 보내거나 쉼표로 잇는다.
 - 관리자 전용 API는 모두 `/api/admin` 아래에 둔다. 권한은 경로가 아니라 application에서 확인한다([ARCHITECTURE.md 8장](ARCHITECTURE.md#8-인증과-인가)).
 - 예약의 상태나 내용을 바꾸는 행위는 `POST /{id}/<행위>`로 쓴다. 장소 설정은 설정 전체를 저장하므로 `PUT`을 쓴다.
 - 버전은 `expectedVersion`이다. 대상과 전달 방식은 [ARCHITECTURE.md 7장](ARCHITECTURE.md#7-화면과-현재-내용의-일치-확인)에 있다.
@@ -97,7 +98,7 @@
 
 | 코드 | HTTP | 발생 조건 | BR |
 |---|---|---|---|
-| `INVALID_REQUEST` | 400 | 형식 오류, 필수값 누락. 빈 제목·목적·사유, 빠진 `expectedVersion`, 시작일과 종료일 중 하나만 보낸 일정 조회 포함 | BR-23, BR-26, BR-36, BR-42, BR-44 |
+| `INVALID_REQUEST` | 400 | 형식 오류, 필수값 누락. 빈 제목·목적·사유, 빠진 `expectedVersion`, 시작일과 종료일 중 하나만 보낸 일정 조회, 1명 미만의 탐색 인원, NUL 문자가 있는 탐색 조건 포함 | BR-05, BR-23, BR-26, BR-36, BR-42, BR-44 |
 | `QUERY_LIMIT_EXCEEDED` | 400 | 장소 일정의 기간이나 한 페이지의 건수가 최대를 넘음 | BR-44, BR-46 |
 | `UNAUTHENTICATED` | 401 | 로그인하지 않음 | BR-01 |
 | `LOGIN_FAILED` | 401 | 로그인 ID나 비밀번호가 틀리거나 비어 있음. 이유를 구분하지 않는다 | BR-01 |

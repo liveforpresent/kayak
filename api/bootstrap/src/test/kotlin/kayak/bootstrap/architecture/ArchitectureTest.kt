@@ -120,6 +120,10 @@ class ArchitectureTest {
     fun `ARCH-23 domain은 Clock을 참조하지 않는다`(classes: JavaClasses) =
         verify("ARCH-23", domainDoesNotDependOnClock, classes)
 
+    @ArchTest
+    fun `ARCH-24 컨트롤러는 application에서 유스케이스와 그 입출력만 참조한다`(classes: JavaClasses) =
+        verify("ARCH-24", controllersUseOnlyUseCases, classes)
+
     private fun verify(id: String, rule: ArchRule, classes: JavaClasses) {
         if (id !in RULES_WITHOUT_TARGET) {
             rule.check(classes)

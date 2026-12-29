@@ -1,0 +1,73 @@
+name: kayak
+
+# Testcontainers도 이 태그를 읽어 같은 이미지를 쓴다.
+x-postgres-image: &postgres-image postgres:18.7-alpine3.25
+
+services:
+  # DB 비밀번호를 한 번 만들고 종료한다. 이미 있으면 그대로 둔다(docs/adr/0006_SECRETS_AND_ACCOUNTS.md).
+  secrets-init:
+    image: *postgres-image
+    network_mode: none
+    entrypoint: ["sh", "/secrets-init.sh"]
+    volumes:
+      - type: bind
+        source: ./docker/secrets-init.sh
+        target: /secrets-init.sh
+        read_only: true
+      - secrets:/secrets
+      - db-data:/db:ro
+
+  db:
+    image: *postgres-image
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: kayak
+      POSTGRES_USER: kayak
+      POSTGRES_PASSWORD_FILE: /secrets/db-password
+    volumes:
+      # PostgreSQL 18부터 데이터가 /var/lib/postgresql/18/docker에 있어 상위 폴더에 연결한다.
+      - db-data:/var/lib/postgresql
+      - secrets:/secrets:ro
+    healthcheck:
+      # 초기화 중의 임시 서버는 TCP를 열지 않으므로 TCP로 확인한다.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kayak", "-d", "kayak"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./api
+    image: kayak-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/kayak
+      SPRING_DATASOURCE_USERNAME: kayak
+    volumes:
+      - secrets:/app/secrets:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  web:
+    build: ./web
+    image: kayak-web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
+  secrets:

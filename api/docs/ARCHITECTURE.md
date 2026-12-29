@@ -107,7 +107,7 @@ kayak.place
 | 거절, 취소, 조기 반납, 조기 종료 | Booking | - | - |
 | 장소 설정 변경 | Place | - | - |
 | 장소 탐색(시간대 없음, BR-05) | - | - | Place |
-| 빈 장소 검색(BR-05), 장소 일정(BR-44), 점검 영향 예약(BR-37) | - | - | Booking, Place, Member(이름) |
+| 빈 장소 검색(BR-05), 장소 일정(BR-44), 점검 영향 예약(BR-47) | - | - | Booking, Place, Member(이름) |
 | 내 예약(BR-45), 승인 대기 목록(BR-28), 예약 상세(BR-43) | - | - | Booking, Place, Member(이름) |
 | 예약 이력(BR-40) | - | - | Booking, Member(이름) |
 | 장소 설정 이력(BR-40) | - | - | Place, Member(이름) |

@@ -35,7 +35,7 @@
 | UC-16 | 예약 상세 | `getBooking` | booking | 조회 | 예약자, 관리자 | REQ-05, REQ-11 | BR-04, BR-27, BR-39, BR-42, BR-43 | 하 | 10 |
 | UC-17 | 예약 이력 | `getBookingHistory` | booking | 조회 | 예약자, 관리자 | REQ-05, REQ-11 | BR-40, BR-43 | 하 | 10 |
 | UC-18 | 승인 대기 목록 | `listPendingBookings` | booking | 조회 | 관리자 | REQ-08 | BR-27, BR-28, BR-46 | 상 | 6 |
-| UC-19 | 점검 영향 예약 | `listAffectedBookings` | booking | 조회 | 관리자 | REQ-09 | BR-27, BR-37, BR-39, BR-46 | 중 | 9 |
+| UC-19 | 점검 영향 예약 | `listAffectedBookings` | booking | 조회 | 관리자 | REQ-09, REQ-11 | BR-27, BR-37, BR-39, BR-46, BR-47 | 중 | 9 |
 | UC-20 | 장소 설정 변경 | `changeSettings` | place | 처리 | 관리자 | REQ-09, REQ-12 | BR-07, BR-08, BR-09, BR-37, BR-42 | 중 | 9 |
 | UC-21 | 장소 설정 이력 | `getPlaceHistory` | place | 조회 | 관리자 | REQ-09, REQ-11 | BR-08, BR-40 | 하 | 9 |
 | UC-22 | 초기 계정 추가 | `addInitialMembers` | bootstrap | 내부 | 시작할 때 | REQ-01, REQ-14 | BR-01 | 상 | 2 |
@@ -45,7 +45,6 @@
 - 시간대를 지정한 검색은 예약 현황이 필요해 booking이 맡는다(UC-13). place는 booking을 참조할 수 없다.
 - 관리자는 거절, 취소, 만료된 타인 예약과 그 이력(UC-17)을 장소 일정(UC-14)의 별도 조건으로 찾는다(BR-44).
 - 예약 상세(UC-16)는 버전 불일치로 실패한 뒤 그 예약의 최신 내용과 버전을 다시 가져올 때 쓴다(BR-42, BR-43).
-- 점검 영향 예약(UC-19)은 그 장소의 끝나지 않은 승인 대기와 확정 전체다. 점검 중이 아니어도 조회할 수 있다.
 - 다음은 따로 유스케이스로 두지 않는다.
   - 이용 중과 종료: 저장하지 않고 계산한다(BR-39).
   - 신청과 변경 중의 만료 저장: UC-04, UC-05의 일부다([ADR 0004](../../docs/adr/0004_PENDING_EXPIRATION.md)).
@@ -99,7 +98,7 @@
 | `UNAUTHENTICATED` | 401 | 로그인하지 않음 | BR-01 |
 | `LOGIN_FAILED` | 401 | 로그인 ID나 비밀번호가 틀림 | BR-01 |
 | `CSRF_TOKEN_INVALID` | 403 | CSRF 토큰이 없거나 틀림 | - |
-| `ADMIN_REQUIRED` | 403 | 구성원이 관리자 기능을 요청. 장소 일정의 관리자 전용 조건 포함 | BR-08, BR-24, BR-26, BR-28, BR-36, BR-37, BR-40, BR-44 |
+| `ADMIN_REQUIRED` | 403 | 구성원이 관리자 기능을 요청. 장소 일정의 관리자 전용 조건 포함 | BR-08, BR-24, BR-26, BR-28, BR-36, BR-40, BR-44, BR-47 |
 | `NOT_BOOKER` | 403 | 예약자만 할 수 있는 일을 타인이 요청. 구성원의 타인 예약 상세와 이력 조회 포함 | BR-03, BR-04, BR-29, BR-34, BR-35, BR-40, BR-43 |
 | `OWN_BOOKING_NOT_ALLOWED` | 403 | 관리자가 본인 예약을 승인, 거절, 관리자 취소, 조기 종료 | BR-24, BR-26, BR-36 |
 | `BOOKING_NOT_FOUND` | 404 | 없는 예약 ID | - |

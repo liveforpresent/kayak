@@ -15,7 +15,8 @@
 | 동시성 | `bootstrap` | 여러 트랜잭션의 경합. 실제 PostgreSQL에서 실행 |
 | 아키텍처 | `bootstrap` | ArchUnit으로 검사하는 의존성, 이름, 클래스 형태 |
 
-- compose와 Testcontainers는 같은 PostgreSQL 이미지 태그를 쓴다. 버전은 [ARCHITECTURE.md](ARCHITECTURE.md#10-라이브러리-버전)가 원본이다.
+- DB를 쓰는 테스트에는 `db` 태그를 붙인다. Linux 컨테이너를 쓸 수 없는 Windows CI는 `-PskipDbTests`로 이 태그를 뺀다.
+- compose와 Testcontainers는 같은 PostgreSQL 이미지 태그를 쓴다. 테스트가 `compose.yaml`에서 태그를 읽는다. 버전은 [ARCHITECTURE.md](ARCHITECTURE.md#10-라이브러리-버전)가 원본이다.
 - `Clock`을 테스트용으로 바꿔 시각을 고정한다. 잠금을 기다리는 동안 시각을 옮겨, 기다린 뒤의 시각으로 판단하는지 확인한다.
 - 순서가 정해진 경합은 테스트가 먼저 잠금을 잡고, 상대가 기다리는 것을 `pg_stat_activity`로 확인한 뒤 놓는다. `sleep`으로 순서를 맞추지 않는다.
 - 순서가 정해지지 않은 경합은 여러 번 반복하고, 어느 순서로도 지켜야 할 조건을 확인한다.
@@ -82,14 +83,14 @@
 | 번호 | 검사 | 일부러 위반하는 방법 |
 |---|---|---|
 | ARCH-01 | domain은 `java`, `kotlin`, `org.jetbrains.annotations`, domain 패키지, common만 참조한다(허용 목록) | domain 클래스에 `@Component`를 붙인다 |
-| ARCH-02 | application은 adapter, JPA, 웹 기술을 참조하지 않는다. Spring은 `stereotype`과 `transaction.annotation`만 쓴다 | 서비스가 `EntityManager`를 받는다 |
+| ARCH-02 | application은 adapter, JPA, 웹 기술(서블릿, Spring 웹, Jackson)을 참조하지 않는다. Spring은 `stereotype`과 `transaction.annotation`만 쓴다 | 서비스가 `EntityManager`를 받는다 |
 | ARCH-03 | `adapter.persistence`와 나머지 adapter 패키지(`web`, `scheduler`, `startup`)는 서로 참조하지 않는다 | 컨트롤러가 JPA 엔티티를 반환한다 |
 | ARCH-04 | 다른 애그리거트의 adapter와 `application.port`를 참조하지 않는다 | `internal`을 잠시 빼고 booking에서 place의 엔티티를 쓴다 |
 | ARCH-05 | 다른 애그리거트의 domain은 ARCHITECTURE.md 2장의 허용 타입만 참조한다 | booking에서 `Place`를 쓴다 |
 | ARCH-06 | common은 Spring과 JPA를 참조하지 않는다 | common 클래스에 `@Component`를 붙인다 |
 | ARCH-07 | domain, application, adapter의 의존 방향을 지킨다 | domain에서 application의 서비스를 쓴다 |
 | ARCH-08 | JPA 엔티티는 `data class`가 아니다(`copy`, `component1` 메서드가 없다) | 엔티티를 `data class`로 바꾼다 |
-| ARCH-09 | bootstrap 밖에서 `Instant.now()`, `LocalDate.now()`, `Clock.system*()`을 부르지 않는다(BR-10) | 서비스에서 `Instant.now()`를 부른다 |
+| ARCH-09 | bootstrap 밖에서 `Instant.now()`, `LocalDate.now()`, `Clock.system*()`, `System.currentTimeMillis()`, `System.nanoTime()`, `java.util.Date()`, `kotlin.time.Clock`을 부르지 않는다(BR-10) | 서비스에서 `Instant.now()`를 부른다 |
 | ARCH-10 | `application.port`의 인터페이스는 이름이 `Repository`로 끝난다 | `BookingRepository`를 `BookingStore`로 바꾼다 |
 | ARCH-11 | 포트를 구현한 클래스는 `adapter.persistence`에 있고 이름이 `PersistenceAdapter`로 끝난다 | `BookingPersistenceAdapter`를 `BookingStoreAdapter`로 바꾼다 |
 | ARCH-12 | `@Entity` 클래스는 `JpaEntity`, Spring Data 인터페이스는 `JpaRepository`로 끝난다 | `BookingJpaEntity`를 `BookingEntity`로 바꾼다 |
@@ -103,12 +104,12 @@
 | ARCH-20 | `Result`의 필드 타입에 애그리거트가 없다. `List` 같은 제네릭 안도 본다. JPA 엔티티는 ARCH-02가 막는다 | `CreateBookingResult`에 `Booking`을 담는다 |
 | ARCH-21 | 컨트롤러 함수의 파라미터와 반환 타입에 `Command`, `Query`, `Result`가 없다 | 컨트롤러가 `CreateBookingResult`를 반환한다 |
 | ARCH-22 | domain 클래스에 공개 setter가 없다 | `Booking`의 상태를 공개 `var`로 바꾼다 |
-| ARCH-23 | domain은 `java.time.Clock`을 참조하지 않는다 | `Booking`의 함수가 `Clock`을 받는다 |
+| ARCH-23 | domain은 `java.time.Clock`과 `kotlin.time.Clock`을 참조하지 않는다 | `Booking`의 함수가 `Clock`을 받는다 |
 
 - ARCH-10~23의 규칙은 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)가 원본이다.
 - 규칙마다 위의 방법으로 위반해 **그 검사가 실제로 실패하는지** 확인한다. 확인용 코드는 커밋하지 않고, 결과는 PR의 "테스트"에 적는다.
-- 위반을 넣어도 통과하면 JDK 25와 Kotlin으로 컴파일한 클래스를 읽지 못했거나 대상 패키지가 틀린 것이다. 검사한 클래스가 모듈마다 1개 이상인지도 확인한다.
-- ArchUnit은 대상이 없는 규칙을 실패로 처리한다. 뼈대에 아직 없는 계층은 임시로 빈 대상을 허용하고, 첫 클래스가 생길 때 되돌린다.
+- 위반을 넣어도 통과하면 JDK 25와 Kotlin으로 컴파일한 클래스를 읽지 못했거나 대상 패키지가 틀린 것이다. 검사한 클래스가 모듈마다 1개 이상인지도 확인한다. booking, place, member는 첫 클래스가 생길 때부터 확인한다.
+- ArchUnit은 대상이 없는 규칙을 실패로 처리한다. 아직 대상이 없는 규칙과 모듈은 `ArchitectureTest.kt`의 목록에 두어 임시로 허용한다. 첫 클래스가 생기면 테스트가 실패하므로 목록에서 지운다.
 - 모듈의 의존 방향은 Gradle이 막으므로 ArchUnit으로 다시 검사하지 않는다. place에서 booking을 참조하면 컴파일이 실패하는지 한 번 확인한다.
 
 ## 기반 확인

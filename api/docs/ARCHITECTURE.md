@@ -17,6 +17,7 @@ flowchart LR
 
 - 시작 순서: `secrets-init` 완료 → `db` 준비 → `api` 준비 → `web`
 - api는 Flyway → 초기 계정 추가 → 장소 JSON 불러오기(BR-06, BR-07)를 마쳐야 준비 상태가 된다. 하나라도 실패하면 종료한다.
+- 상태 확인은 `GET /api/health`다. Actuator의 기본 경로를 `/api`로 바꿔 상태값만 응답하고 다른 기능은 열지 않는다. 화면과 api 컨테이너의 healthcheck가 함께 쓴다.
 - 장소 JSON은 저장소의 `data/places.json`에 두고 api 컨테이너에 읽기 전용으로 연결한다. 이미지에 넣지 않으므로 파일을 고치고 다시 시작하면 반영된다(BR-06).
 - 호스트에는 web 포트만 `127.0.0.1`로 연다.
 - 관련 결정: [ADR 0005](../../docs/adr/0005_AUTHENTICATION.md), [ADR 0006](../../docs/adr/0006_SECRETS_AND_ACCOUNTS.md)
@@ -37,7 +38,7 @@ flowchart TD
 | `booking` | 예약 규칙, 예약 이력, 예약이 필요한 조회(빈 장소 검색, 장소 일정, 점검 영향 예약) |
 | `place` | 장소 설정과 점검 상태, 장소 이력, JSON 불러오기, 시간대 없는 장소 탐색 |
 | `member` | 계정과 역할, 예약자 행 잠금 |
-| `common` | 규칙 위반을 나타내는 오류 기반 타입 `DomainException`과 분류 `ErrorKind` |
+| `common` | 규칙 위반을 나타내는 `DomainException`, 오류 코드의 공통 형식 `ErrorCode`, 분류 `ErrorKind` |
 
 `build.gradle.kts`는 루트와 다섯 모듈에만 둔다. Spring Boot 플러그인과 실행 파일 생성은 `bootstrap`에만 적용한다. 패키지는 다음과 같고, 쓸 클래스가 없는 계층은 만들지 않는다.
 
@@ -300,8 +301,10 @@ sequenceDiagram
 | 404 | 예약이나 장소가 없음 |
 | 409 | 겹침(BR-12), 동시 예약(BR-21), 버전 불일치(BR-42), 허용하지 않는 상태 전이, 재승인 안내 미확인(BR-31) |
 | 422 | 시간, 기간, 길이, 합산, 정원, 점검 등 그 밖의 규칙 위반. 장소 설정값, 검색 시간대, 거꾸로 된 일정 기간 포함 |
+| 500 | 예상하지 못한 오류 |
 | 503 | 교착, 잠금 대기 초과 |
 
+- 규칙 위반의 상태는 `ErrorKind`로 정한다. `INVALID` 400, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT` 409, `RULE_VIOLATION` 422다. 401, 500, 503은 규칙 위반이 아니므로 분류에 없고 bootstrap이 직접 정한다.
 - 저장 어댑터는 저장할 때마다 `flush`한다. 사전 검사를 통과한 뒤 EXCLUDE 제약을 위반하면 제약 이름으로 겹침과 동시 예약을 구분해 409로 바꾸고, 잠금 절차에 빈틈이 있다는 뜻이므로 경고 로그를 남긴다.
 - 겹침 응답에는 상대 예약의 상태나 내용을 넣지 않는다(BR-04).
 - 변경이 여러 이유로 실패하면 규칙 위반을 먼저 알리고, 저장할 수 있을 때만 재승인 안내를 요구한다. 안내를 확인하고도 실패하는 일을 줄인다.
@@ -327,9 +330,11 @@ sequenceDiagram
 | Testcontainers | 2.0.5 | Boot 관리 버전 | Boot 4.2.1 BOM |
 | JUnit | 6.1.3 | Boot 관리 버전 | Boot 4.2.1 BOM |
 | ArchUnit | 1.5.1 | JDK 25는 1.4.1부터, JUnit 6용 `archunit-junit6`는 1.5.0부터 | [1.4.1](https://github.com/TNG/ArchUnit/releases/tag/v1.4.1), [1.5.0](https://github.com/TNG/ArchUnit/releases/tag/v1.5.0) |
+| Eclipse Temurin | 25.0.5.1_2 | 빌드는 `jdk-noble`, 실행은 `jre-alpine-3.24` 이미지 | [Docker 이미지](https://hub.docker.com/_/eclipse-temurin) |
+| nginx | 1.30.9 | 안정 버전(stable)의 `alpine` 이미지 | [Docker 이미지](https://hub.docker.com/_/nginx) |
 | springdoc-openapi | 3.3.1 | Boot 4.2.x는 3.2.1~3.3.x | [springdoc](https://springdoc.org/) |
 
-ArchUnit 문서에는 Kotlin 지원이 따로 적혀 있지 않다. Kotlin 클래스를 검사할 수 있는지는 일부러 위반하는 확인으로 검증한다([TEST_PLAN.md](TEST_PLAN.md#아키텍처-검사)).
+ArchUnit 문서에는 Kotlin 지원이 따로 적혀 있지 않다. JDK 25와 Kotlin 2.4.21로 컴파일한 코드로 규칙 23개를 일부러 위반해 모두 실패하는 것을 확인했다([TEST_PLAN.md](TEST_PLAN.md#아키텍처-검사)).
 
 ## 11. 알려진 한계
 

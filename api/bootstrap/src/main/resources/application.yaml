@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: kayak-api
+  config:
+    # compose가 연결한 secrets 볼륨에서 db-password를 읽는다. 테스트에는 이 폴더가 없다.
+    import: "optional:configtree:secrets/"
+  datasource:
+    password: ${db-password:}
+    hikari:
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+      connection-init-sql: SET lock_timeout = '3s'
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+management:
+  endpoints:
+    web:
+      base-path: /api
+      discovery:
+        enabled: false
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: false

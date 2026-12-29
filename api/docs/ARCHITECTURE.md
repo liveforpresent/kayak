@@ -208,8 +208,8 @@ CHECK (end_at <= original_end_at)
 sequenceDiagram
   participant C as 컨트롤러
   participant S as CreateBookingUseCase
-  participant M as MemberService
-  participant P as PlaceService
+  participant M as MemberLockService
+  participant P as PlaceLockService
   participant D as DB
   C->>S: 신청(Actor, 내용)
   Note over S,D: 트랜잭션 시작

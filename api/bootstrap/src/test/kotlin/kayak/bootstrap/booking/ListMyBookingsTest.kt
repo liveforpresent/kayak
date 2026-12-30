@@ -119,6 +119,20 @@ class ListMyBookingsTest(
     }
 
     @Test
+    fun `BR-36 BR-45 TC-36 종료 시각을 바꾼 예약은 바꾼 종료 시각부터 지난 예약이다`() {
+        val id = scenario.addBooking("RM-101", "member1", "10:00~12:00")
+        assertEquals(200, member1.change(id, "RM-101", "10:00~11:30").status)
+        clock.stopAt("2027-01-05T10:40:00")
+        assertEquals(200, admin().endEarly(id, expectedVersion = 1).status)
+
+        clock.stopAt("2027-01-05T11:29:59")
+        assertEquals(listOf(id to "ENDED"), statuses(list()))
+        clock.stopAt("2027-01-05T11:30:00")
+        assertEquals(emptyList<Any>(), ids(list()))
+        assertEquals(listOf(id), ids(list("period=PAST")))
+    }
+
+    @Test
     fun `BR-45 서버 시각이 뒤로 가 두 번 끝낸 예약이 있어도 목록을 보여준다`() {
         val id = scenario.addBooking("RM-101", "member1", "10:00~12:00")
         clock.stopAt("2027-01-05T11:00:01")

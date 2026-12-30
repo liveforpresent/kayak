@@ -37,9 +37,11 @@ internal class CreateBookingUseCase(
 
         // 앞선 요청을 기다린 뒤의 시각으로 판단하도록 마지막 잠금 다음에 한 번만 읽는다(BR-10).
         val now = clock.instant().truncatedTo(ChronoUnit.MICROS) // DB가 저장하는 정밀도
-        expireStarted(pending, now)
+        bookings.expireStarted(pending, now)
 
-        val others = bookings.findActiveNear(command.placeId, command.bookerId, period, terms.maxMinutes)
+        val others = bookings.findActiveNear(
+            command.placeId, command.bookerId, period.startAt, period.endAt, terms.maxMinutes,
+        )
         val booking = Booking.create(
             id = BookingId.generate(),
             placeId = command.placeId,
@@ -52,13 +54,6 @@ internal class CreateBookingUseCase(
             now = now,
         )
         return bookings.add(booking).toResult(now)
-    }
-
-    /** 만료를 먼저 저장해야 새 예약이 DB의 겹침 제약에 걸리지 않는다(docs/adr/0004_PENDING_EXPIRATION.md). */
-    private fun expireStarted(pending: List<Booking>, now: Instant) {
-        for (booking in pending) {
-            booking.expireIfStarted(now)?.let { history -> bookings.update(booking, history) }
-        }
     }
 
     private fun Booking.toResult(now: Instant) = CreateBookingResult(

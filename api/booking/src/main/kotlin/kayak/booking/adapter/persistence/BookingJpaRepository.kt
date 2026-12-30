@@ -24,7 +24,26 @@ internal interface BookingJpaRepository : JpaRepository<BookingJpaEntity, UUID> 
     )
     fun lockOverlappingPending(placeId: String, bookerId: UUID, startAt: Instant, endAt: Instant): List<BookingJpaEntity>
 
-    @Query("SELECT b.placeId AS placeId, b.version AS version FROM BookingJpaEntity b WHERE b.id = :id")
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(
+        """
+        SELECT b FROM BookingJpaEntity b
+        WHERE b.id = :id
+           OR (b.status = PENDING
+               AND (b.placeId = :placeId OR b.bookerId = :bookerId)
+               AND b.startAt < :endAt AND b.endAt > :startAt)
+        ORDER BY b.id
+        """,
+    )
+    fun lockWithOverlappingPending(
+        id: UUID,
+        placeId: String,
+        bookerId: UUID,
+        startAt: Instant,
+        endAt: Instant,
+    ): List<BookingJpaEntity>
+
+    @Query("SELECT b.bookerId AS bookerId, b.placeId AS placeId, b.version AS version FROM BookingJpaEntity b WHERE b.id = :id")
     fun findLockTarget(id: UUID): LockTarget?
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -47,6 +66,7 @@ internal interface BookingJpaRepository : JpaRepository<BookingJpaEntity, UUID> 
     fun findActiveBetween(placeId: String, bookerId: UUID, from: Instant, until: Instant): List<BookingJpaEntity>
 
     interface LockTarget {
+        val bookerId: UUID
         val placeId: String
         val version: Long
     }

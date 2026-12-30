@@ -21,6 +21,7 @@ import org.springframework.stereotype.Repository
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlin.uuid.toJavaUuid
+import kotlin.uuid.toKotlinUuid
 
 @Repository
 internal class BookingPersistenceAdapter(
@@ -37,8 +38,19 @@ internal class BookingPersistenceAdapter(
         jpa.lockOverlappingPending(placeId.value, bookerId.value.toJavaUuid(), period.startAt, period.endAt)
             .map { it.toDomain() }
 
-    override fun findLockTarget(id: BookingId): BookingLockTarget? =
-        jpa.findLockTarget(id.value.toJavaUuid())?.let { BookingLockTarget(PlaceId(it.placeId), it.version) }
+    override fun lockWithOverlappingPending(
+        id: BookingId,
+        placeId: PlaceId,
+        bookerId: MemberId,
+        startAt: Instant,
+        endAt: Instant,
+    ): List<Booking> =
+        jpa.lockWithOverlappingPending(id.value.toJavaUuid(), placeId.value, bookerId.value.toJavaUuid(), startAt, endAt)
+            .map { it.toDomain() }
+
+    override fun findLockTarget(id: BookingId): BookingLockTarget? = jpa.findLockTarget(id.value.toJavaUuid())?.let {
+        BookingLockTarget(MemberId(it.bookerId.toKotlinUuid()), PlaceId(it.placeId), it.version)
+    }
 
     override fun lockById(id: BookingId): Booking? = jpa.lockById(id.value.toJavaUuid())?.toDomain()
 
@@ -48,11 +60,12 @@ internal class BookingPersistenceAdapter(
     override fun findActiveNear(
         placeId: PlaceId,
         bookerId: MemberId,
-        period: BookingPeriod,
+        startAt: Instant,
+        endAt: Instant,
         marginMinutes: Int,
     ): List<Booking> {
-        val from = period.startAt.minus(marginMinutes.toLong(), ChronoUnit.MINUTES)
-        val until = period.endAt.plus(marginMinutes.toLong(), ChronoUnit.MINUTES)
+        val from = startAt.minus(marginMinutes.toLong(), ChronoUnit.MINUTES)
+        val until = endAt.plus(marginMinutes.toLong(), ChronoUnit.MINUTES)
         return jpa.findActiveBetween(placeId.value, bookerId.value.toJavaUuid(), from, until).map { it.toDomain() }
     }
 

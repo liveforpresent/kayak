@@ -42,7 +42,7 @@ class ListMyBookingsTest(
 
         assertEquals(200, response.status) { response.body }
         assertEquals(mapOf("page" to 0, "size" to 20, "totalCount" to 1), response.json - "bookings")
-        assertEquals(listOf(created + place("RM-102")), bookings(response))
+        assertEquals(listOf(created + place("RM-102") + ("reason" to null)), bookings(response))
     }
 
     @Test

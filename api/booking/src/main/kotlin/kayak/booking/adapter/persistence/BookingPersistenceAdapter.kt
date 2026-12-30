@@ -2,11 +2,13 @@ package kayak.booking.adapter.persistence
 
 import jakarta.persistence.EntityManager
 import jakarta.persistence.PersistenceException
+import kayak.booking.application.port.BookingLockTarget
 import kayak.booking.application.port.BookingRepository
 import kayak.booking.domain.BOOKER_OVERLAP_MESSAGE
 import kayak.booking.domain.Booking
 import kayak.booking.domain.BookingErrorCode
 import kayak.booking.domain.BookingHistory
+import kayak.booking.domain.BookingId
 import kayak.booking.domain.BookingPeriod
 import kayak.booking.domain.PLACE_OVERLAP_MESSAGE
 import kayak.common.DomainException
@@ -35,6 +37,11 @@ internal class BookingPersistenceAdapter(
         jpa.lockOverlappingPending(placeId.value, bookerId.value.toJavaUuid(), period.startAt, period.endAt)
             .map { it.toDomain() }
 
+    override fun findLockTarget(id: BookingId): BookingLockTarget? =
+        jpa.findLockTarget(id.value.toJavaUuid())?.let { BookingLockTarget(PlaceId(it.placeId), it.version) }
+
+    override fun lockById(id: BookingId): Booking? = jpa.lockById(id.value.toJavaUuid())?.toDomain()
+
     override fun lockNextStartedPending(now: Instant): Booking? =
         jpa.lockStartedPending(now, Limit.of(1)).singleOrNull()?.toDomain()
 
@@ -56,11 +63,12 @@ internal class BookingPersistenceAdapter(
         return entity.toDomain()
     }
 
-    override fun update(booking: Booking, history: BookingHistory) {
+    override fun update(booking: Booking, history: BookingHistory): Booking {
         val entity = checkNotNull(entityManager.find(BookingJpaEntity::class.java, booking.id.value.toJavaUuid()))
         entity.apply(booking)
         entityManager.persist(BookingHistoryJpaEntity.from(generateUuid(), history))
         flush()
+        return entity.toDomain()
     }
 
     /** 사전 검사를 통과했는데 DB의 겹침 제약에 걸리면 같은 이유로 거절한다. 잠금 절차에 빈틈이 있다는 뜻이므로 로그를 남긴다. */

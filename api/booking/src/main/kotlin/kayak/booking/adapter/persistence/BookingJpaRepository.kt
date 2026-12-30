@@ -24,6 +24,13 @@ internal interface BookingJpaRepository : JpaRepository<BookingJpaEntity, UUID> 
     )
     fun lockOverlappingPending(placeId: String, bookerId: UUID, startAt: Instant, endAt: Instant): List<BookingJpaEntity>
 
+    @Query("SELECT b.placeId AS placeId, b.version AS version FROM BookingJpaEntity b WHERE b.id = :id")
+    fun findLockTarget(id: UUID): LockTarget?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM BookingJpaEntity b WHERE b.id = :id")
+    fun lockById(id: UUID): BookingJpaEntity?
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(QueryHint(name = SpecHints.HINT_SPEC_LOCK_TIMEOUT, value = SKIP_LOCKED))
     @Query("SELECT b FROM BookingJpaEntity b WHERE b.status = PENDING AND b.startAt <= :now ORDER BY b.startAt, b.id")
@@ -38,6 +45,11 @@ internal interface BookingJpaRepository : JpaRepository<BookingJpaEntity, UUID> 
         """,
     )
     fun findActiveBetween(placeId: String, bookerId: UUID, from: Instant, until: Instant): List<BookingJpaEntity>
+
+    interface LockTarget {
+        val placeId: String
+        val version: Long
+    }
 
     private companion object {
         /** Hibernate가 `skip locked`로 바꾸는 값(`org.hibernate.Timeouts.SKIP_LOCKED_MILLI`). */

@@ -148,6 +148,7 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
             purpose = getString("purpose"),
             attendeeCount = getInt("attendee_count"),
             status = BookingStatus.valueOf(getString("status")).displayAt(now, startAt, endAt),
+            reason = getString("reason"),
             createdAt = instant("created_at"),
             version = getLong("version"),
         )
@@ -158,7 +159,9 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
     private companion object {
         const val SELECT_WITH_PLACE = """
             SELECT b.id, b.place_id, p.name AS place_name, p.building, p.floor, b.start_at, b.end_at,
-                   b.title, b.purpose, b.attendee_count, b.status, b.created_at, b.version
+                   b.title, b.purpose, b.attendee_count, b.status, b.created_at, b.version,
+                   -- 거절된 예약은 다시 바뀌지 않으므로 거절 이력은 하나뿐이다.
+                   (SELECT h.reason FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'REJECT') AS reason
             FROM booking b JOIN place p ON p.id = b.place_id
         """
 

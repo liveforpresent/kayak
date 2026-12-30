@@ -16,9 +16,9 @@ private const val MINUTES_OF_DAY = 24 * 60
 private const val WINDOW_DAYS = 30L
 private const val APPROVAL_WINDOW_DAYS = 90L
 
-/** 점검 중인 장소는 날짜와 관계없이 새로 예약할 수 없다(BR-37). */
+/** 점검 중인 장소는 날짜와 관계없이 새로 예약하거나 승인할 수 없다(BR-37). */
 internal fun BookingTerms.requireNotInMaintenance() =
-    requireRule(!inMaintenance, BookingErrorCode.PLACE_IN_MAINTENANCE) { "점검 중인 장소는 예약할 수 없습니다." }
+    requireRule(!inMaintenance, BookingErrorCode.PLACE_IN_MAINTENANCE) { "점검 중인 장소는 예약하거나 승인할 수 없습니다." }
 
 /** 장소의 최대 시간. 정하지 않은 장소는 8시간이다(BR-18, BR-19). */
 internal val BookingTerms.maxMinutes: Int get() = maxBookingMinutes ?: DEFAULT_MAX_MINUTES

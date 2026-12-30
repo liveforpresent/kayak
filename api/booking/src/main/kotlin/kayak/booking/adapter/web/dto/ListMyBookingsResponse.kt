@@ -12,6 +12,7 @@ internal data class ListMyBookingsResponse(
     val size: Int,
     val totalCount: Long,
 ) {
+    /** [reason]은 관리자가 거절하며 남긴 사유다. 없으면 null이다. */
     data class Booking(
         val id: String,
         val placeId: String,
@@ -24,6 +25,7 @@ internal data class ListMyBookingsResponse(
         val purpose: String,
         val attendeeCount: Int,
         val status: BookingDisplayStatus,
+        val reason: String?,
         val createdAt: OffsetDateTime,
         val version: Long,
     )
@@ -48,6 +50,7 @@ internal data class ListMyBookingsResponse(
             purpose,
             attendeeCount,
             status,
+            reason,
             createdAt.inKorea(),
             version,
         )

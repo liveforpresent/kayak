@@ -4,5 +4,6 @@ package kayak.booking.domain
 internal enum class BookingAction {
     APPROVE,
     REJECT,
+    CANCEL,
     EXPIRE,
 }

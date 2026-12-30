@@ -194,8 +194,9 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         const val SELECT_WITH_PLACE = """
             SELECT b.id, b.place_id, p.name AS place_name, p.building, p.floor, b.start_at, b.end_at,
                    b.title, b.purpose, b.attendee_count, b.status, b.created_at, b.version,
-                   -- 거절된 예약은 다시 바뀌지 않으므로 거절 이력은 하나뿐이다.
-                   (SELECT h.reason FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'REJECT') AS reason
+                   -- 거절되거나 취소된 예약은 다시 바뀌지 않으므로 해당하는 이력은 하나뿐이다.
+                   (SELECT h.reason FROM booking_history h
+                    WHERE h.booking_id = b.id AND h.action IN ('REJECT', 'CANCEL')) AS reason
             FROM booking b JOIN place p ON p.id = b.place_id
         """
 

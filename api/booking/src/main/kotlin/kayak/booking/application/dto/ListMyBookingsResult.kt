@@ -12,7 +12,7 @@ internal data class ListMyBookingsResult(
     val size: Int,
     val totalCount: Long,
 ) {
-    /** [reason]은 관리자가 거절하며 남긴 사유다. 없으면 null이다(BR-40). */
+    /** [reason]은 관리자가 거절하거나 취소하며 남긴 사유다. 없으면 null이다(BR-40). */
     data class Item(
         val id: BookingId,
         val placeId: PlaceId,

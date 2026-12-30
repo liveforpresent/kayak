@@ -1,16 +1,20 @@
 package kayak.booking.adapter.web
 
 import jakarta.validation.Valid
+import kayak.booking.adapter.web.dto.CancelBookingResponse
 import kayak.booking.adapter.web.dto.CreateBookingRequest
 import kayak.booking.adapter.web.dto.CreateBookingResponse
 import kayak.booking.adapter.web.dto.ListMyBookingsRequest
 import kayak.booking.adapter.web.dto.ListMyBookingsResponse
+import kayak.booking.application.CancelBookingUseCase
 import kayak.booking.application.CreateBookingUseCase
 import kayak.booking.application.ListMyBookingsUseCase
+import kayak.booking.application.dto.CancelBookingCommand
 import kayak.member.domain.Actor
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -22,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController
 internal class BookingController(
     private val createBookingUseCase: CreateBookingUseCase,
     private val listMyBookingsUseCase: ListMyBookingsUseCase,
+    private val cancelBookingUseCase: CancelBookingUseCase,
 ) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -31,4 +36,8 @@ internal class BookingController(
     @GetMapping("/me")
     fun listMyBookings(actor: Actor, @ModelAttribute request: ListMyBookingsRequest): ListMyBookingsResponse =
         ListMyBookingsResponse.from(listMyBookingsUseCase.execute(request.toQuery(actor)))
+
+    @PostMapping("/{id}/cancel")
+    fun cancelBooking(actor: Actor, @PathVariable id: String): CancelBookingResponse =
+        CancelBookingResponse.from(cancelBookingUseCase.execute(CancelBookingCommand(actor, bookingIdOf(id))))
 }

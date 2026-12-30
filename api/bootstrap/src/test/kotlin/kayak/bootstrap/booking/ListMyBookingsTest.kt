@@ -112,6 +112,24 @@ class ListMyBookingsTest(
     }
 
     @Test
+    fun `BR-40 BR-45 TC-35 취소와 거절은 관리자가 남긴 사유와 함께 예정 목록에 나온다`() {
+        val admin = admin()
+        val cancelledByAdmin = scenario.addBooking("RM-101", "member1", "2027-01-11T10:00~2027-01-11T11:00")
+        val rejected = scenario.addBooking("RM-102", "member1", "2027-01-12T10:00~2027-01-12T11:00", "PENDING")
+        val cancelled = scenario.addBooking("RM-101", "member1", "2027-01-13T10:00~2027-01-13T11:00")
+        val responses = listOf(admin.cancelByAdmin(cancelledByAdmin), admin.reject(rejected), member1.cancel(cancelled))
+        assertEquals(listOf(200, 200, 200), responses.map { it.status })
+
+        val all = bookings(list())
+        assertEquals(listOf("CANCELLED", "REJECTED", "CANCELLED"), all.map { it["status"] })
+        assertEquals(listOf("긴급 점검", "전사 행사와 겹침", null), all.map { it["reason"] })
+
+        clock.stopAt("2027-01-11T11:00:00")
+        assertEquals(listOf(rejected, cancelled), ids(list()))
+        assertEquals(listOf(cancelledByAdmin), ids(list("period=PAST")))
+    }
+
+    @Test
     fun `BR-27 BR-40 TC-16 만료가 저장되지 않은 승인 대기는 만료로 보여주고 저장하지 않는다`() {
         val id = scenario.addBooking("RM-102", "member1", "10:00~11:00", "PENDING")
         val stored = scenario.booking(id)
@@ -174,6 +192,8 @@ class ListMyBookingsTest(
 
     private fun ids(response: ApiResponse): List<UUID> =
         bookings(response).map { UUID.fromString(it["id"] as String) }
+
+    private fun admin() = ApiClient(port).apply { login("admin1") }
 
     private fun statuses(response: ApiResponse): List<Pair<UUID, Any?>> =
         ids(response).zip(bookings(response).map { it["status"] })

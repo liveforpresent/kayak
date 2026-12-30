@@ -4,6 +4,7 @@ import kayak.bootstrap.ApiClient
 import kayak.bootstrap.ApiResponse
 import kayak.bootstrap.IntegrationTest
 import kayak.bootstrap.TestClock
+import kayak.bootstrap.place.changeSettings
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -16,7 +17,6 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.test.web.server.LocalServerPort
-import org.springframework.jdbc.core.simple.JdbcClient
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
@@ -26,7 +26,6 @@ class ChangeBookingConcurrencyTest(
     @LocalServerPort private val port: Int,
     private val scenario: BookingScenario,
     private val clock: TestClock,
-    private val jdbc: JdbcClient,
 ) {
     private val member1 = ApiClient(port)
     private val member1InOtherWindow = ApiClient(port)
@@ -127,14 +126,13 @@ class ChangeBookingConcurrencyTest(
         scenario.addPlace("T-1")
         val id = scenario.addBooking("T-1", "member1", "10:00~11:00")
         lateinit var change: CompletableFuture<ApiResponse>
-        scenario.inOtherTransaction { other ->
-            // 장소 설정 변경 기능은 아직 없어 SQL로 대신한다.
-            other.run("UPDATE place SET status = 'MAINTENANCE' WHERE id = 'T-1'")
+        // 이력을 저장하지 못하게 막아 점검 전환을 커밋 직전에 멈춘다.
+        val maintenance = whileLocked("LOCK TABLE place_history IN SHARE MODE", ::startMaintenance) {
             change = CompletableFuture.supplyAsync { changeAttendees(id) }
-            scenario.awaitLockWaits()
-            other.commit()
+            scenario.awaitLockWaits(2)
         }
 
+        assertEquals(200, maintenance.status) { maintenance.body }
         assertEquals("PLACE_IN_MAINTENANCE", change.join().code) { change.join().body }
         assertEquals(3, scenario.booking(id)["attendee_count"])
     }
@@ -143,19 +141,19 @@ class ChangeBookingConcurrencyTest(
     fun `BR-37 BR-38 BR-41 TC-18 점검 전환은 처리 중인 인원 변경을 기다린다`() {
         scenario.addPlace("T-1")
         val id = scenario.addBooking("T-1", "member1", "10:00~11:00")
-        lateinit var maintenance: CompletableFuture<Int>
+        lateinit var maintenance: CompletableFuture<ApiResponse>
         // 이력을 저장하지 못하게 막아 변경을 커밋 직전에 멈춘다.
         val change = whileLocked("LOCK TABLE booking_history IN SHARE MODE", { changeAttendees(id) }) {
-            maintenance = CompletableFuture.supplyAsync {
-                jdbc.sql("UPDATE place SET status = 'MAINTENANCE' WHERE id = 'T-1'").update()
-            }
+            maintenance = CompletableFuture.supplyAsync(::startMaintenance)
             scenario.awaitLockWaits(2)
         }
 
         assertEquals(200, change.status) { change.body }
-        assertEquals(1, maintenance.join())
+        assertEquals(200, maintenance.join().status) { maintenance.join().body }
         assertEquals(4, scenario.booking(id)["attendee_count"])
     }
+
+    private fun startMaintenance() = admin.changeSettings("T-1", "status" to "\"MAINTENANCE\"")
 
     private fun changeAttendees(id: UUID) = member1.change(id, "T-1", "10:00~11:00", "attendeeCount" to "4")
 

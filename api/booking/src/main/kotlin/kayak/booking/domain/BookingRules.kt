@@ -23,6 +23,10 @@ internal fun BookingTerms.requireNotInMaintenance() =
 /** 장소의 최대 시간. 정하지 않은 장소는 8시간이다(BR-18, BR-19). */
 internal val BookingTerms.maxMinutes: Int get() = maxBookingMinutes ?: DEFAULT_MAX_MINUTES
 
+/** 신청하거나 관리자가 다시 확인해야 하는 내용을 바꾼 예약의 상태(BR-23, BR-30). */
+internal val BookingTerms.initialStatus: BookingStatus
+    get() = if (requiresApproval) BookingStatus.PENDING else BookingStatus.CONFIRMED
+
 /** 장소 설정, 현재 시각, 다른 예약으로 판단하는 규칙. 시각은 초 미만을 버리고 판단한다(BR-10). */
 internal class BookingRules(private val terms: BookingTerms, now: Instant) {
     private val now = now.truncatedTo(ChronoUnit.SECONDS)
@@ -43,7 +47,29 @@ internal class BookingRules(private val terms: BookingTerms, now: Instant) {
         bookerId: MemberId,
         others: List<Booking>,
     ) {
-        checkStart(period)
+        checkStart(startsInTime(period))
+        checkAfterStart(period, attendeeCount, placeId, bookerId, others)
+    }
+
+    /** 장소나 시간을 바꿀 때의 조건을 검사한다. 신규 신청과 달리 즉시 이용이 없다(BR-14, BR-32). */
+    fun checkMoved(
+        period: BookingPeriod,
+        attendeeCount: Int,
+        placeId: PlaceId,
+        bookerId: MemberId,
+        others: List<Booking>,
+    ) {
+        checkStart(now < period.startAt)
+        checkAfterStart(period, attendeeCount, placeId, bookerId, others)
+    }
+
+    private fun checkAfterStart(
+        period: BookingPeriod,
+        attendeeCount: Int,
+        placeId: PlaceId,
+        bookerId: MemberId,
+        others: List<Booking>,
+    ) {
         checkWindow(period)
         checkOperatingHours(period)
         checkDuration(period)
@@ -62,8 +88,8 @@ internal class BookingRules(private val terms: BookingTerms, now: Instant) {
         return now < period.startAt || immediateUse
     }
 
-    private fun checkStart(period: BookingPeriod) =
-        requireRule(startsInTime(period), BookingErrorCode.START_TIME_PASSED) { "시작 시각이 이미 지났습니다." }
+    private fun checkStart(inTime: Boolean) =
+        requireRule(inTime, BookingErrorCode.START_TIME_PASSED) { "시작 시각이 이미 지났습니다." }
 
     /** BR-15 */
     private val windowDays = if (terms.requiresApproval) APPROVAL_WINDOW_DAYS else WINDOW_DAYS
@@ -102,7 +128,7 @@ internal class BookingRules(private val terms: BookingTerms, now: Instant) {
         }
 
     /** BR-22 */
-    private fun checkAttendeeCount(attendeeCount: Int) =
+    fun checkAttendeeCount(attendeeCount: Int) =
         requireRule(attendeeCount in 1..terms.capacity, BookingErrorCode.ATTENDEE_COUNT_OUT_OF_RANGE) {
             "인원은 1명부터 ${terms.capacity}명까지입니다."
         }

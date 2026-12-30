@@ -52,8 +52,14 @@ internal class BookingJpaEntity(
     )
 
     fun apply(booking: Booking) {
-        status = booking.status
+        placeId = booking.placeId.value
+        startAt = booking.period.startAt
         endAt = booking.period.endAt
+        originalEndAt = booking.originalEndAt
+        title = booking.content.title
+        purpose = booking.content.purpose
+        attendeeCount = booking.attendeeCount
+        status = booking.status
     }
 
     companion object {

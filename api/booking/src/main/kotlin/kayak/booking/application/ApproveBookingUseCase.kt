@@ -2,9 +2,8 @@ package kayak.booking.application
 
 import kayak.booking.application.dto.ApproveBookingCommand
 import kayak.booking.application.dto.ApproveBookingResult
-import kayak.booking.application.port.BookingLockTarget
 import kayak.booking.application.port.BookingRepository
-import kayak.booking.domain.Booking
+import kayak.booking.application.port.isStill
 import kayak.booking.domain.requireAdmin
 import kayak.booking.domain.requireSameVersion
 import kayak.place.application.PlaceLockService
@@ -36,7 +35,4 @@ internal class ApproveBookingUseCase(
         val saved = bookings.update(booking, history)
         return ApproveBookingResult(saved.id, saved.displayStatus(now), checkNotNull(saved.version))
     }
-
-    /** 다르면 잠그지 않은 장소의 예약일 수 있다. */
-    private fun Booking.isStill(target: BookingLockTarget) = placeId == target.placeId && version == target.version
 }

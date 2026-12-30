@@ -177,23 +177,21 @@ class ProcessBookingConcurrencyTest(
     @Test
     fun `BR-27 BR-41 TC-02 처리 중인 변경을 만료로 덮어쓰지 않는다`() {
         val pending = pending()
-        clock.stopAt("2027-01-05T10:00:00")
+        clock.stopAt("2027-01-05T09:59:59")
+        lateinit var change: CompletableFuture<ApiResponse>
         scenario.inOtherTransaction { other ->
-            // 09:59:59에 검사를 통과한 변경이 아직 커밋되지 않았다. 변경 기능은 아직 없어 SQL로 대신한다.
-            other.run(
-                """
-                UPDATE booking SET start_at = start_at + interval '4 hours', end_at = end_at + interval '4 hours',
-                    original_end_at = original_end_at + interval '4 hours', version = version + 1
-                WHERE id = '$pending'
-                """,
-            )
+            // 이력을 저장하지 못하게 막아 검사를 통과한 변경을 커밋 직전에 멈춘다.
+            other.run("LOCK TABLE booking_history IN SHARE MODE")
+            change = CompletableFuture.supplyAsync { clients.getValue("member1").change(pending, "RM-102", "14:00~15:00") }
+            scenario.awaitLockWaits()
+            clock.stopAt("2027-01-05T10:00:00")
             context.expirePending()
-            other.commit()
         }
+        assertEquals(200, change.join().status) { change.join().body }
         context.expirePending()
 
         assertEquals("PENDING" to 1L, scenario.booking(pending).let { it["status"] to it["version"] })
-        assertEquals(0, processors().size)
+        assertEquals(mapOf<Any?, Any?>(pending to "member1"), processors())
     }
 
     @ParameterizedTest
@@ -202,16 +200,14 @@ class ProcessBookingConcurrencyTest(
         val pending = pending()
         lateinit var approval: CompletableFuture<ApiResponse>
         scenario.inOtherTransaction { other ->
-            // 변경 기능은 아직 없어 SQL로 대신한다.
             other.run("SELECT 1 FROM place WHERE id = 'RM-102' FOR NO KEY UPDATE")
             approval = CompletableFuture.supplyAsync { admin.approve(pending, expectedVersion) }
             scenario.awaitLockWaits()
-            other.run("UPDATE booking SET place_id = 'RM-301', version = 1 WHERE id = '$pending'")
-            other.commit()
+            assertEquals(200, clients.getValue("member1").change(pending, "RM-301", "10:00~11:00").status)
         }
 
         assertEquals("VERSION_MISMATCH", approval.join().code) { approval.join().body }
-        assertEquals("RM-301" to "PENDING", scenario.booking(pending).let { it["place_id"] to it["status"] })
+        assertEquals("RM-301" to "CONFIRMED", scenario.booking(pending).let { it["place_id"] to it["status"] })
     }
 
     @Test

@@ -14,7 +14,9 @@ import kayak.common.generateUuid
 import kayak.member.domain.MemberId
 import kayak.place.domain.PlaceId
 import org.slf4j.LoggerFactory
+import org.springframework.data.domain.Limit
 import org.springframework.stereotype.Repository
+import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlin.uuid.toJavaUuid
 
@@ -32,6 +34,9 @@ internal class BookingPersistenceAdapter(
     ): List<Booking> =
         jpa.lockOverlappingPending(placeId.value, bookerId.value.toJavaUuid(), period.startAt, period.endAt)
             .map { it.toDomain() }
+
+    override fun lockNextStartedPending(now: Instant): Booking? =
+        jpa.lockStartedPending(now, Limit.of(1)).singleOrNull()?.toDomain()
 
     override fun findActiveNear(
         placeId: PlaceId,

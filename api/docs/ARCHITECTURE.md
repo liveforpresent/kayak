@@ -273,6 +273,7 @@ sequenceDiagram
 | 만료 정리 | - | - | 시작 시각이 지난 `PENDING` (`SKIP LOCKED`) |
 | 장소 설정 변경 | - | ○ | - |
 
+- 만료 정리만 현재 시각을 잠그기 전에 읽는다. 대상을 찾는 조건에 시각이 필요하고, 잠긴 예약은 기다리지 않고 건너뛴다.
 - 겹치는 `PENDING`은 같은 장소이거나 예약자가 같은 예약이다. 시작 시각이 지났는지는 잠근 뒤에 판단한다.
 - 잠금은 JPA의 `PESSIMISTIC_WRITE`로 건다. Hibernate는 PostgreSQL에서 `for no key update`를 만든다. INF-02로 확인한다. `SKIP LOCKED`도 같은 잠금 강도로 쓴다.
 - 잠그는 메서드는 `lockForBooking`처럼 이름에 의도를 드러낸다. 잠그지 않는 조회와 이름을 섞지 않는다.

@@ -175,15 +175,17 @@ class ChangePlaceSettingsTest(
     }
 
     @Test
-    fun `BR-08 TC-27 관리자도 장소를 추가하거나 삭제할 수 없다`() {
+    fun `BR-08 TC-27 구성원도 관리자도 장소를 추가하거나 삭제할 수 없다`() {
         val place = """{"id":"T-2","name":"새 장소","building":"본관","floor":1,"capacity":4}"""
-        val requests = listOf(
-            admin.postJson("/api/places", place),
-            admin.postJson("/api/admin/places", place),
-            admin.putJson("/api/admin/places/T-2", place),
-            admin.delete("/api/places/T-1"),
-            admin.delete("/api/admin/places/T-1"),
-        )
+        val requests = listOf(member, admin).flatMap { client ->
+            listOf(
+                client.postJson("/api/places", place),
+                client.postJson("/api/admin/places", place),
+                client.putJson("/api/admin/places/T-2", place),
+                client.delete("/api/places/T-1"),
+                client.delete("/api/admin/places/T-1"),
+            )
+        }
 
         assertTrue(requests.all { it.status in setOf(404, 405) }) { requests.joinToString { "${it.status} ${it.body}" } }
         val ids = listOfMaps(admin.get("/api/places"), "places").map { it["id"] }

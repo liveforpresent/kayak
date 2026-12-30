@@ -59,6 +59,8 @@
 - 응답의 예약 `status`는 저장된 상태가 아니라 조회 시각까지 고려한 상태다(BR-27, BR-39).
 - `GET /api/bookings/me`는 `period`(`UPCOMING`, `PAST`), `page`(0부터), `size`를 받는다. 보내지 않거나 비우면 예정의 첫 페이지다. 마지막을 넘은 페이지는 오류가 아니라 빈 목록과 전체 건수(`totalCount`)로 응답한다.
 - `GET /api/bookings/me`의 `reason`은 관리자가 거절, 취소, 조기 종료하며 남긴 사유이고 없으면 `null`이다. 취소된 예약에 사유가 있으면 관리자가 취소한 것이다. `earlyEnd`는 조기 반납이면 `RETURN_EARLY`, 조기 종료면 `END_EARLY`, 일찍 끝나지 않았으면 `null`이다.
+- `GET /api/bookings/{id}`는 `GET /api/bookings/me`의 항목에 `bookerName`과 `bookedByMe`를 더해 응답한다.
+- `GET /api/bookings/{id}/history`는 페이지를 나누지 않고 최신순으로 모두 응답한다. 시각이 같으면 나중에 바꾼 것이 앞에 온다. `before`와 `after`에는 바뀐 항목만 있고, 옮긴 장소는 ID로, 예약 시각은 다른 응답과 같은 한국 시간으로 준다. `actorName`이 `null`이면 시스템이 만료한 것이며, 만료는 저장된 뒤에 나타난다(BR-40). 신청은 이력에 없고 예약 상세의 `createdAt`으로 확인한다([ADR 0010](../../docs/adr/0010_HISTORY_STORAGE.md)).
 - `GET /api/admin/bookings/pending`은 `page`와 `size`를 `GET /api/bookings/me`와 같게 받는다. `bookedByMe`가 `true`인 예약은 조회한 관리자의 예약이라 승인도 거절도 할 수 없다(BR-24, BR-26).
 - `POST /api/bookings/{id}/change`는 바꾸지 않을 항목도 지금 값으로 모두 받고, `POST /api/bookings`와 같은 항목을 응답한다. 값이 모두 같으면 버전이 그대로다(BR-33). `reapprovalConfirmed`를 보내지 않으면 안내를 확인하지 않은 것으로 본다(BR-31).
 - 승인, 거절, 취소는 예약 ID, 바뀐 상태, 새 버전만 응답한다. 조기 반납과 조기 종료는 앞당긴 종료 시각 `endAt`도 응답한다. 본인 취소와 조기 반납은 요청 본문을 받지 않는다. 형식이 틀린 예약 ID는 400, 형식은 맞지만 없는 ID는 404다.

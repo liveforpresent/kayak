@@ -74,12 +74,14 @@ class CreateBookingTest(
         assertEquals("ATTENDEE_COUNT_OUT_OF_RANGE", admin.book("RM-101", "14:00~15:00", "attendeeCount" to "7").code)
     }
 
-    @Test
-    fun `BR-01 다른 사람의 이름을 보내도 로그인한 사용자의 예약이 된다`() {
+    @ParameterizedTest
+    @ValueSource(strings = ["member1", "admin1"])
+    fun `BR-01 TC-27 다른 사람의 이름을 보내도 로그인한 사용자의 예약이 된다`(loginId: String) {
         val other = queryValue("SELECT id::text FROM member WHERE login_id = 'member2'")
-        member1.book("RM-101", "10:00~11:00", "bookerId" to "\"$other\"")
+        val client = ApiClient(port).apply { login(loginId) }
+        assertEquals(201, client.book("RM-101", "10:00~11:00", "bookerId" to "\"$other\"").status)
 
-        assertEquals("member1", queryValue("SELECT login_id FROM booking JOIN member m ON m.id = booker_id"))
+        assertEquals(loginId, queryValue("SELECT login_id FROM booking JOIN member m ON m.id = booker_id"))
     }
 
     @ParameterizedTest

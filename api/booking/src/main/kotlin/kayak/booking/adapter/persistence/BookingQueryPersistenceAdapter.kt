@@ -1,5 +1,7 @@
 package kayak.booking.adapter.persistence
 
+import kayak.booking.application.dto.GetBookingHistoryResult
+import kayak.booking.application.dto.GetBookingResult
 import kayak.booking.application.dto.GetPlaceScheduleResult
 import kayak.booking.application.dto.ListAffectedBookingsResult
 import kayak.booking.application.dto.ListMyBookingsResult
@@ -8,6 +10,7 @@ import kayak.booking.application.dto.SearchAvailablePlacesQuery
 import kayak.booking.application.dto.SearchAvailablePlacesResult
 import kayak.booking.application.port.BookingQueryRepository
 import kayak.booking.application.port.PlaceCandidate
+import kayak.booking.domain.BookingAction
 import kayak.booking.domain.BookingEarlyEnd
 import kayak.booking.domain.BookingId
 import kayak.booking.domain.BookingListPeriod
@@ -24,6 +27,8 @@ import kayak.place.domain.OperatingHours
 import kayak.place.domain.PlaceId
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.json.JsonMapper
 import java.sql.ResultSet
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -34,6 +39,27 @@ import kotlin.uuid.toKotlinUuid
 
 @Repository
 internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : BookingQueryRepository {
+    override fun findBookerId(id: BookingId): MemberId? = jdbc.sql("SELECT booker_id FROM booking WHERE id = :id")
+        .param("id", id.value.toJavaUuid())
+        .query(UUID::class.java)
+        .optional()
+        .map { MemberId(it.toKotlinUuid()) }
+        .orElse(null)
+
+    override fun getDetail(id: BookingId, viewerId: MemberId, now: Instant): GetBookingResult = jdbc.sql(DETAIL)
+        .param("id", id.value.toJavaUuid())
+        .param("viewerId", viewerId.value.toJavaUuid())
+        .query { row, _ -> row.toDetail(now) }
+        .single()
+
+    override fun listHistory(id: BookingId): GetBookingHistoryResult {
+        val changes = jdbc.sql(HISTORY)
+            .param("id", id.value.toJavaUuid())
+            .query { row, _ -> row.toChange() }
+            .list()
+        return GetBookingHistoryResult(changes)
+    }
+
     override fun listByBooker(
         bookerId: MemberId,
         period: BookingListPeriod,
@@ -129,6 +155,42 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         .param("now", now.atOffset(ZoneOffset.UTC))
         .query { row, _ -> row.toCandidate() }
         .list()
+
+    private fun ResultSet.toDetail(now: Instant): GetBookingResult {
+        val startAt = instant("start_at")
+        val endAt = instant("end_at")
+        return GetBookingResult(
+            id = BookingId(getObject("id", UUID::class.java).toKotlinUuid()),
+            placeId = PlaceId(getString("place_id")),
+            placeName = getString("place_name"),
+            building = getString("building"),
+            floor = getInt("floor"),
+            startAt = startAt,
+            endAt = endAt,
+            bookerName = getString("booker_name"),
+            bookedByMe = getBoolean("booked_by_me"),
+            title = getString("title"),
+            purpose = getString("purpose"),
+            attendeeCount = getInt("attendee_count"),
+            status = BookingStatus.valueOf(getString("status")).displayAt(now, startAt, endAt),
+            reason = getString("reason"),
+            earlyEnd = getString("early_end")?.let { BookingEarlyEnd.valueOf(it) },
+            createdAt = instant("created_at"),
+            version = getLong("version"),
+        )
+    }
+
+    private fun ResultSet.toChange() = GetBookingHistoryResult.Item(
+        actorName = getString("actor_name"),
+        changedAt = instant("occurred_at"),
+        action = BookingAction.valueOf(getString("action")),
+        reason = getString("reason"),
+        before = values("before"),
+        after = values("after"),
+    )
+
+    private fun ResultSet.values(column: String): Map<String, Any?> =
+        json.readValue(getString(column), object : TypeReference<Map<String, Any?>>() {})
 
     private fun ResultSet.toPendingItem() = ListPendingBookingsResult.Item(
         id = BookingId(getObject("id", UUID::class.java).toKotlinUuid()),
@@ -231,17 +293,34 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
     private fun ResultSet.instant(column: String): Instant = getObject(column, OffsetDateTime::class.java).toInstant()
 
     private companion object {
-        const val SELECT_WITH_PLACE = """
-            SELECT b.id, b.place_id, p.name AS place_name, p.building, p.floor, b.start_at, b.end_at,
+        val json = JsonMapper()
+
+        /** 예약의 내용과 처리 결과. 해당하는 이력은 하나뿐이다. 서버 시각이 뒤로 가 두 번 끝낸 예약이 있어도 조회가 실패하지 않도록 마지막 것만 읽는다. */
+        const val CONTENT_WITH_RESULT = """
+                   b.id, b.place_id, p.name AS place_name, p.building, p.floor, b.start_at, b.end_at,
                    b.title, b.purpose, b.attendee_count, b.status, b.created_at, b.version,
-                   -- 해당하는 이력은 하나뿐이다. 서버 시각이 뒤로 가 두 번 끝낸 예약이 있어도 목록이 실패하지 않도록 마지막 것만 읽는다.
                    (SELECT h.reason FROM booking_history h
                     WHERE h.booking_id = b.id AND h.action IN ('REJECT', 'CANCEL', 'END_EARLY')
                     ORDER BY h.id DESC LIMIT 1) AS reason,
                    (SELECT h.action FROM booking_history h
                     WHERE h.booking_id = b.id AND h.action IN ('RETURN_EARLY', 'END_EARLY')
                     ORDER BY h.id DESC LIMIT 1) AS early_end
-            FROM booking b JOIN place p ON p.id = b.place_id
+        """
+
+        const val SELECT_WITH_PLACE = "SELECT $CONTENT_WITH_RESULT FROM booking b JOIN place p ON p.id = b.place_id"
+
+        const val DETAIL = """
+            SELECT m.name AS booker_name, b.booker_id = :viewerId AS booked_by_me, $CONTENT_WITH_RESULT
+            FROM booking b JOIN place p ON p.id = b.place_id JOIN member m ON m.id = b.booker_id
+            WHERE b.id = :id
+        """
+
+        /** 시스템이 만료한 이력에는 처리자가 없다. */
+        const val HISTORY = """
+            SELECT m.name AS actor_name, h.occurred_at, h.action, h.reason, h.before, h.after
+            FROM booking_history h LEFT JOIN member m ON m.id = h.actor_id
+            WHERE h.booking_id = :id
+            ORDER BY h.occurred_at DESC, h.id DESC
         """
 
         /** 시작 시각이 지난 승인 대기는 만료로 본다(BR-27). */

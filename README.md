@@ -1,6 +1,6 @@
 # kayak
 
-사내 회의실 예약 시스템. 지금은 로그인, 장소 탐색, 예약 신청, 내 예약 API까지 있고 나머지 예약 기능과 업무 화면은 아직 없다.
+사내 회의실 예약 시스템. 화면에서 장소 찾기, 예약 신청, 내 예약의 변경, 취소, 조기 반납, 관리자의 승인과 거절을 할 수 있다. 관리자 취소와 조기 종료, 장소 설정, 점검 영향 예약, 이력은 API로만 제공한다.
 
 - `api`: 백엔드 (Kotlin, Spring Boot, PostgreSQL)
 - `web`: 화면 (정적 파일, nginx)
@@ -9,7 +9,8 @@
 ## 준비물
 
 - 실행: Docker와 Docker Compose. JDK는 필요 없다.
-- 테스트: JDK 25와 실행 중인 Docker
+- `api` 테스트: JDK 25와 실행 중인 Docker
+- `web` 테스트: Node.js 22.7 이상
 
 처음 실행할 때는 이미지와 라이브러리를 내려받으므로 인터넷이 필요하다.
 
@@ -21,7 +22,7 @@
 docker compose up -d --wait
 ```
 
-끝나면 http://localhost:8080 에서 api 상태가 "정상"인지 확인한다. DB와 계정의 비밀번호는 처음 실행할 때 자동으로 만들어진다.
+끝나면 http://localhost:8080 에서 아래 [계정](#계정)으로 로그인한다. DB와 계정의 비밀번호는 처음 실행할 때 자동으로 만들어진다.
 
 코드를 바꾼 뒤에는 이미지를 다시 만든다.
 
@@ -61,6 +62,8 @@ docker compose restart api
 
 ## 테스트
 
+### api
+
 `api` 폴더에서 실행한다. DB 테스트는 Testcontainers로 PostgreSQL을 띄운다.
 
 Linux, macOS:
@@ -76,6 +79,14 @@ Windows:
 ```
 
 `-PskipDbTests`를 붙이면 Docker 없이 DB가 필요 없는 테스트만 실행한다.
+
+### web
+
+저장소 루트에서 실행한다.
+
+```
+node --test "web/test/*.test.mjs"
+```
 
 ## 종료
 

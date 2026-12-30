@@ -1,5 +1,6 @@
 import { get, handleSignedOut, post, postForm } from './api.js';
 import { button, closeDialogs, el, field, messageBox, whileDisabled } from './dom.js';
+import { myBookingsView } from './my-bookings.js';
 import { placesView } from './places.js';
 
 const session = document.querySelector('#session');
@@ -10,6 +11,7 @@ let signedIn = false;
 
 const TABS = [
   { label: '장소 찾기', view: placesView },
+  { label: '내 예약', view: myBookingsView },
 ];
 
 async function openTab(tab) {

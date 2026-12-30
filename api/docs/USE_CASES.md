@@ -59,6 +59,7 @@
 - 응답의 예약 `status`는 저장된 상태가 아니라 조회 시각까지 고려한 상태다(BR-27, BR-39).
 - `GET /api/bookings/me`는 `period`(`UPCOMING`, `PAST`), `page`(0부터), `size`를 받는다. 보내지 않거나 비우면 예정의 첫 페이지다. 마지막을 넘은 페이지는 오류가 아니라 빈 목록과 전체 건수(`totalCount`)로 응답한다.
 - `GET /api/bookings/me`의 `reason`은 관리자가 거절하며 남긴 사유다. 거절되지 않은 예약은 `null`이다.
+- `GET /api/admin/bookings/pending`은 `page`와 `size`를 `GET /api/bookings/me`와 같게 받는다. `bookedByMe`가 `true`인 예약은 조회한 관리자의 예약이라 승인도 거절도 할 수 없다(BR-24, BR-26).
 - 승인과 거절은 예약 ID, 바뀐 상태, 새 버전만 응답한다. 형식이 틀린 예약 ID는 400, 형식은 맞지만 없는 ID는 404다.
 - `GET /api/places/available`은 `startAt`과 `endAt`을 반드시 받고, 나머지 조건과 응답 항목은 `GET /api/places`와 같다. 지난 시각처럼 예약할 수 있는 장소가 없을 뿐이면 오류가 아니라 빈 목록이다. 쿼리의 `+`는 공백으로 읽히므로 `+09:00`은 `%2B09:00`으로 보낸다.
 - `GET /api/places/{id}/schedule`은 한국 날짜 `startDate`, `endDate`와 관리자만 쓰는 `includeInactive`(거절, 취소, 만료 포함)를 받는다. 예약마다 시간과 예약자 이름을 주고, 예약 ID와 내용, 상태, 버전은 `details`에 담는다. 구성원이 보는 타인의 예약은 `details`가 `null`이다(BR-04).

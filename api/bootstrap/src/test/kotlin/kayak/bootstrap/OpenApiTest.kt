@@ -31,6 +31,8 @@ class OpenApiTest(@LocalServerPort port: Int) {
         assertEquals(setOf("id", "startDate", "endDate", "includeInactive"), schedule.toSet())
         val available: List<String> = JsonPath.read(docs, "$.paths['/api/places/available'].get.parameters[?(@.required == true)].name")
         assertEquals(setOf("startAt", "endAt"), available.toSet())
+        val pending: List<String> = JsonPath.read(docs, "$.paths['/api/admin/bookings/pending'].get.parameters[*].name")
+        assertEquals(setOf("page", "size"), pending.toSet())
         val me: Map<String, Any?> = JsonPath.read(docs, "$.paths['/api/auth/me'].get")
         assertEquals(null, me["parameters"])
     }
@@ -45,6 +47,7 @@ class OpenApiTest(@LocalServerPort port: Int) {
         assertEquals(setOf("startAt", "endAt", "bookerName", "details"), fields("ScheduledBooking"))
         assertEquals(true, "placeName" in fields("Booking"))
         assertEquals(fields("Place"), fields("AvailablePlace"))
+        assertEquals(true, "bookedByMe" in fields("PendingBooking"))
         val required: List<String> = JsonPath.read(docs, "$.components.schemas['RejectBookingRequest'].required")
         assertEquals(setOf("expectedVersion", "reason"), required.toSet())
     }

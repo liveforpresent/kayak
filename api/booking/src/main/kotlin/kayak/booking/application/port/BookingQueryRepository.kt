@@ -2,6 +2,7 @@ package kayak.booking.application.port
 
 import kayak.booking.application.dto.GetPlaceScheduleResult
 import kayak.booking.application.dto.ListMyBookingsResult
+import kayak.booking.application.dto.ListPendingBookingsResult
 import kayak.booking.application.dto.SearchAvailablePlacesQuery
 import kayak.booking.domain.BookingListPeriod
 import kayak.booking.domain.BookingPage
@@ -21,6 +22,9 @@ internal interface BookingQueryRepository {
         page: BookingPage,
         now: Instant,
     ): ListMyBookingsResult
+
+    /** 모든 승인 대기를 시작 시각, 신청 시각, ID가 빠른 순으로 읽는다. [viewerId]는 본인 예약을 구분하는 데만 쓴다. */
+    fun listPending(viewerId: MemberId, page: BookingPage, now: Instant): ListPendingBookingsResult
 
     /** 기간에 일부라도 겹치는 예약을 시작 시각순, ID순으로 읽는다. [viewer]가 볼 수 없는 예약과 내용은 뺀다(BR-04). */
     fun listByPlace(

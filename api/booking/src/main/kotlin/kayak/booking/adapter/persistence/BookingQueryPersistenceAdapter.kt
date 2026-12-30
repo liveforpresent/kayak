@@ -2,6 +2,7 @@ package kayak.booking.adapter.persistence
 
 import kayak.booking.application.dto.GetPlaceScheduleResult
 import kayak.booking.application.dto.ListMyBookingsResult
+import kayak.booking.application.dto.ListPendingBookingsResult
 import kayak.booking.application.dto.SearchAvailablePlacesQuery
 import kayak.booking.application.dto.SearchAvailablePlacesResult
 import kayak.booking.application.port.BookingQueryRepository
@@ -59,6 +60,22 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         return ListMyBookingsResult(bookings, page.page, page.size, totalCount)
     }
 
+    override fun listPending(viewerId: MemberId, page: BookingPage, now: Instant): ListPendingBookingsResult {
+        val nowParam = now.atOffset(ZoneOffset.UTC)
+        val bookings = jdbc.sql("$SELECT_PENDING WHERE $IS_PENDING ORDER BY b.start_at, b.created_at, b.id LIMIT :size OFFSET :offset")
+            .param("viewerId", viewerId.value.toJavaUuid())
+            .param("now", nowParam)
+            .param("size", page.size)
+            .param("offset", page.offset)
+            .query { row, _ -> row.toPendingItem() }
+            .list()
+        val totalCount = jdbc.sql("SELECT count(*) FROM booking b WHERE $IS_PENDING")
+            .param("now", nowParam)
+            .query(Long::class.java)
+            .single()
+        return ListPendingBookingsResult(bookings, page.page, page.size, totalCount)
+    }
+
     override fun listByPlace(
         placeId: PlaceId,
         period: SchedulePeriod,
@@ -90,6 +107,23 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         .param("now", now.atOffset(ZoneOffset.UTC))
         .query { row, _ -> row.toCandidate() }
         .list()
+
+    private fun ResultSet.toPendingItem() = ListPendingBookingsResult.Item(
+        id = BookingId(getObject("id", UUID::class.java).toKotlinUuid()),
+        placeId = PlaceId(getString("place_id")),
+        placeName = getString("place_name"),
+        building = getString("building"),
+        floor = getInt("floor"),
+        startAt = instant("start_at"),
+        endAt = instant("end_at"),
+        bookerName = getString("booker_name"),
+        bookedByMe = getBoolean("booked_by_me"),
+        title = getString("title"),
+        purpose = getString("purpose"),
+        attendeeCount = getInt("attendee_count"),
+        createdAt = instant("created_at"),
+        version = getLong("version"),
+    )
 
     private fun ResultSet.toScheduleItem(viewer: Actor, now: Instant): GetPlaceScheduleResult.Item {
         val startAt = instant("start_at")
@@ -165,8 +199,18 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
             FROM booking b JOIN place p ON p.id = b.place_id
         """
 
-        /** 시간대를 차지하는 예약. 시작 시각이 지난 승인 대기는 만료로 본다(BR-27). */
-        const val OCCUPIES_TIME = "(b.status = 'CONFIRMED' OR (b.status = 'PENDING' AND b.start_at > :now))"
+        /** 시작 시각이 지난 승인 대기는 만료로 본다(BR-27). */
+        const val IS_PENDING = "(b.status = 'PENDING' AND b.start_at > :now)"
+
+        const val SELECT_PENDING = """
+            SELECT b.id, b.place_id, p.name AS place_name, p.building, p.floor, b.start_at, b.end_at,
+                   m.name AS booker_name, b.booker_id = :viewerId AS booked_by_me,
+                   b.title, b.purpose, b.attendee_count, b.created_at, b.version
+            FROM booking b JOIN place p ON p.id = b.place_id JOIN member m ON m.id = b.booker_id
+        """
+
+        /** 시간대를 차지하는 예약. */
+        const val OCCUPIES_TIME = "(b.status = 'CONFIRMED' OR $IS_PENDING)"
 
         const val SCHEDULE = """
             SELECT b.id, b.booker_id, m.name AS booker_name, b.start_at, b.end_at,

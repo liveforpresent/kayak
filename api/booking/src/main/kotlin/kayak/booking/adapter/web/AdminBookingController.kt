@@ -2,11 +2,16 @@ package kayak.booking.adapter.web
 
 import kayak.booking.adapter.web.dto.ApproveBookingRequest
 import kayak.booking.adapter.web.dto.ApproveBookingResponse
+import kayak.booking.adapter.web.dto.ListPendingBookingsRequest
+import kayak.booking.adapter.web.dto.ListPendingBookingsResponse
 import kayak.booking.adapter.web.dto.RejectBookingRequest
 import kayak.booking.adapter.web.dto.RejectBookingResponse
 import kayak.booking.application.ApproveBookingUseCase
+import kayak.booking.application.ListPendingBookingsUseCase
 import kayak.booking.application.RejectBookingUseCase
 import kayak.member.domain.Actor
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -17,9 +22,17 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/admin/bookings")
 internal class AdminBookingController(
+    private val listPendingBookingsUseCase: ListPendingBookingsUseCase,
     private val approveBookingUseCase: ApproveBookingUseCase,
     private val rejectBookingUseCase: RejectBookingUseCase,
 ) {
+    @GetMapping("/pending")
+    fun listPendingBookings(
+        actor: Actor,
+        @ModelAttribute request: ListPendingBookingsRequest,
+    ): ListPendingBookingsResponse =
+        ListPendingBookingsResponse.from(listPendingBookingsUseCase.execute(request.toQuery(actor)))
+
     @PostMapping("/{id}/approve")
     fun approveBooking(
         actor: Actor,

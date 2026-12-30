@@ -55,7 +55,7 @@
 - 로그인은 폼 형식(`application/x-www-form-urlencoded`)의 `username`과 `password`로 받는다. Spring Security가 처리하므로 OpenAPI에 나오지 않는다. 나머지 요청의 본문은 JSON이다.
 - `GET /api/auth/me`는 ID, 이름, 역할만 응답한다.
 - `GET /api/places`는 결과를 ID순으로 응답한다. 빈 조건(`building=`)은 지정하지 않은 것으로 보고, 장비를 여러 개 고를 때는 `amenities`를 여러 번 보내거나 쉼표로 잇는다.
-- 요청 본문의 자료형은 고쳐 받지 않는다. 인원 `6.5`와 `"6"`, 숫자로 보낸 시각은 400이다. 시각의 형식은 [ADR 0007](../../docs/adr/0007_TIME_STORAGE.md)에 있다.
+- 요청 본문의 자료형은 고쳐 받지 않는다. 인원 `6.5`와 `"6"`, 숫자로 보낸 제목과 시각은 400이다. 시각의 형식은 [ADR 0007](../../docs/adr/0007_TIME_STORAGE.md)에 있다.
 - 응답의 예약 `status`는 저장된 상태가 아니라 조회 시각까지 고려한 상태다(BR-27, BR-39).
 - `GET /api/bookings/me`는 `period`(`UPCOMING`, `PAST`), `page`(0부터), `size`를 받는다. 보내지 않거나 비우면 예정의 첫 페이지다. 마지막을 넘은 페이지는 오류가 아니라 빈 목록과 전체 건수(`totalCount`)로 응답한다.
 - `GET /api/bookings/me`의 `reason`은 관리자가 거절, 취소, 조기 종료하며 남긴 사유이고 없으면 `null`이다. 취소된 예약에 사유가 있으면 관리자가 취소한 것이다. `earlyEnd`는 조기 반납이면 `RETURN_EARLY`, 조기 종료면 `END_EARLY`, 일찍 끝나지 않았으면 `null`이다.

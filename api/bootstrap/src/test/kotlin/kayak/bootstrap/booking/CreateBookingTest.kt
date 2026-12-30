@@ -145,7 +145,7 @@ class CreateBookingTest(
             "startAt|1799110800", "startAt|\"1799110800\"", "startAt|null", "startAt|''", "endAt|\"내일\"",
             "endAt|\"+10000-01-05T10:00:00+09:00\"", "attendeeCount|6.5", "attendeeCount|\"6\"", "attendeeCount|null",
             "attendeeCount|99999999999", "attendeeCount|''", "placeId|\"\"", "placeId|\"RM\\u0000\"", "placeId|''",
-            "title|\" \"", "title|null", "title|''", "purpose|\"\\t\"", "purpose|\"가\\u0000나\"",
+            "title|\" \"", "title|null", "title|''", "title|123", "title|1.5", "title|true", "purpose|\"\\t\"", "purpose|\"가\\u0000나\"",
         ],
     )
     fun `BR-23 TC-21 TC-29 형식이 틀렸거나 필수값이 비었으면 400이다`(field: String, value: String) {

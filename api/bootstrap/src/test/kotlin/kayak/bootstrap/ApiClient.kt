@@ -24,10 +24,17 @@ class ApiClient(private val port: Int) {
         POST(HttpRequest.BodyPublishers.ofString(form.entries.joinToString("&") { "${it.key}=${encode(it.value)}" }))
     }
 
-    fun postJson(path: String, json: String, csrfToken: String? = csrfToken()): ApiResponse = send(path) {
+    fun postJson(path: String, json: String, csrfToken: String? = csrfToken()): ApiResponse =
+        sendJson("POST", path, json, csrfToken)
+
+    fun putJson(path: String, json: String): ApiResponse = sendJson("PUT", path, json, csrfToken())
+
+    fun delete(path: String): ApiResponse = sendJson("DELETE", path, "", csrfToken())
+
+    private fun sendJson(method: String, path: String, json: String, csrfToken: String?): ApiResponse = send(path) {
         csrfToken?.let { header("X-XSRF-TOKEN", it) }
         header("Content-Type", "application/json")
-        POST(HttpRequest.BodyPublishers.ofString(json))
+        method(method, HttpRequest.BodyPublishers.ofString(json))
     }
 
     fun login(loginId: String, password: String = TestAccounts.password): ApiResponse =

@@ -35,13 +35,13 @@ class SearchAvailablePlacesTest(
     fun clean() = scenario.clean()
 
     @Test
-    fun `BR-05 조건과 시간에 맞는 장소를 장소 탐색과 같은 항목으로 보여준다`() {
+    fun `BR-05 조건과 시간에 맞는 장소를 버전만 빼고 장소 탐색과 같은 항목으로 보여준다`() {
         val response = search("10:00~11:00", "building" to "본관", "attendeeCount" to "6", "amenities" to "MONITOR")
 
         assertEquals(200, response.status) { response.body }
         assertEquals(listOf("RM-101"), ids(response))
-        val searched: List<Any> = JsonPath.read(member1.get("/api/places").body, "$.places[?(@.id == 'RM-101')]")
-        assertEquals(searched, JsonPath.read(response.body, "$.places"))
+        val searched: List<Map<String, Any?>> = JsonPath.read(member1.get("/api/places").body, "$.places[?(@.id == 'RM-101')]")
+        assertEquals(searched.map { it - "version" }, JsonPath.read(response.body, "$.places"))
     }
 
     @ParameterizedTest

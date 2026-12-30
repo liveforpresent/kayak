@@ -1,19 +1,23 @@
 package kayak.place.domain
 
-/** 예약할 수 있는 공간과 그 설정. [operatingHours]가 null이면 24시간, [maxBookingMinutes]가 null이면 제한이 없다. */
+import kayak.common.DomainException
+import kayak.member.domain.MemberId
+import java.time.Instant
+
+/** 예약할 수 있는 공간. [version]은 아직 저장하지 않았으면 null이다. */
 internal class Place(
     val id: PlaceId,
     val name: String,
     val building: String,
     val floor: Int,
-    val capacity: Int,
     val amenities: List<String>,
-    val operatingHours: OperatingHours?,
-    val maxBookingMinutes: Int?,
-    val requiresApproval: Boolean,
-    val status: PlaceStatus,
+    settings: PlaceSettings,
     val note: String?,
+    val version: Long? = null,
 ) {
+    var settings: PlaceSettings = settings
+        private set
+
     init {
         // PostgreSQL의 text에는 NUL 문자를 저장할 수 없다.
         requireValidSetting((listOf(id.value, name, building, note.orEmpty()) + amenities).none { '\u0000' in it }) {
@@ -22,12 +26,39 @@ internal class Place(
         requireValidSetting(id.value.isNotBlank()) { "ID가 비어 있습니다." }
         requireValidSetting(name.isNotBlank()) { "이름이 비어 있습니다." }
         requireValidSetting(building.isNotBlank()) { "건물이 비어 있습니다." }
-        requireValidSetting(capacity >= 1) { "정원은 1명 이상이어야 합니다: $capacity" }
-        requireValidSetting(maxBookingMinutes == null || maxBookingMinutes >= 30) {
-            "최대 시간은 30분 이상이어야 합니다: $maxBookingMinutes"
+    }
+
+    fun bookingTerms(): BookingTerms = BookingTerms(
+        settings.capacity,
+        settings.operatingHours,
+        settings.maxBookingMinutes,
+        settings.requiresApproval,
+        settings.status == PlaceStatus.MAINTENANCE,
+    )
+
+    /** 관리자가 본 뒤로 설정이 바뀌지 않았는지(BR-42). */
+    fun requireSameVersion(expected: Long) {
+        if (version != expected) {
+            throw DomainException(PlaceErrorCode.VERSION_MISMATCH, "그 사이 장소 설정이 바뀌었습니다. 다시 확인해 주세요.")
         }
     }
 
-    fun bookingTerms(): BookingTerms =
-        BookingTerms(capacity, operatingHours, maxBookingMinutes, requiresApproval, status == PlaceStatus.MAINTENANCE)
+    /** 설정을 바꾸고 이력을 돌려준다. 값이 모두 같으면 바꾸지 않고 null을 돌려준다(BR-08). */
+    fun changeSettings(to: PlaceSettings, actorId: MemberId, now: Instant): PlaceHistory? {
+        if (to == settings) return null
+        val before = settings.toValues()
+        val after = to.toValues()
+        val changed = before.keys.filter { before[it] != after[it] }.toSet()
+        settings = to
+        return PlaceHistory(id, actorId, before.filterKeys { it in changed }, after.filterKeys { it in changed }, now)
+    }
+
+    /** 이력에 남길 항목. */
+    private fun PlaceSettings.toValues(): Map<String, Any?> = mapOf(
+        "status" to status.name,
+        "operatingHours" to operatingHours?.let { mapOf("start" to it.start, "end" to it.end) },
+        "maxBookingMinutes" to maxBookingMinutes,
+        "capacity" to capacity,
+        "requiresApproval" to requiresApproval,
+    )
 }

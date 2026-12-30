@@ -46,7 +46,7 @@ class OpenApiTest(@LocalServerPort port: Int) {
             JsonPath.read<Map<String, Any?>>(docs, "$.components.schemas['$schema'].properties").keys
         assertEquals(setOf("startAt", "endAt", "bookerName", "details"), fields("ScheduledBooking"))
         assertEquals(true, "placeName" in fields("Booking"))
-        assertEquals(fields("Place"), fields("AvailablePlace"))
+        assertEquals(fields("Place") - "version", fields("AvailablePlace"))
         assertEquals(true, "bookedByMe" in fields("PendingBooking"))
         assertEquals(true, fields("Booking").containsAll(setOf("reason", "earlyEnd")))
         val required: List<String> = JsonPath.read(docs, "$.components.schemas['RejectBookingRequest'].required")
@@ -54,5 +54,8 @@ class OpenApiTest(@LocalServerPort port: Int) {
         val optional = fields("ChangeBookingRequest") -
             JsonPath.read<List<String>>(docs, "$.components.schemas['ChangeBookingRequest'].required").toSet()
         assertEquals(setOf("reapprovalConfirmed"), optional)
+        // null은 24시간이나 제한 없음을 뜻하므로 빠뜨린 것과 구분한다.
+        val settings: List<String> = JsonPath.read(docs, "$.components.schemas['ChangePlaceSettingsRequest'].required")
+        assertEquals(fields("ChangePlaceSettingsRequest"), settings.toSet())
     }
 }

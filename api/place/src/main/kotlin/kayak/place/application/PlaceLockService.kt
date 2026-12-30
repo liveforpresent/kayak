@@ -1,9 +1,7 @@
 package kayak.place.application
 
-import kayak.common.DomainException
 import kayak.place.application.port.PlaceRepository
 import kayak.place.domain.BookingTerms
-import kayak.place.domain.PlaceErrorCode
 import kayak.place.domain.PlaceId
 import org.springframework.stereotype.Service
 
@@ -12,7 +10,7 @@ import org.springframework.stereotype.Service
 class PlaceLockService internal constructor(private val places: PlaceRepository) {
     /** 호출한 쪽의 트랜잭션이 끝날 때까지 잠근다. 예약자를 먼저 잠근 뒤에 부른다. */
     fun lockForBooking(id: PlaceId): BookingTerms {
-        val place = places.lockById(id) ?: throw DomainException(PlaceErrorCode.PLACE_NOT_FOUND, "없는 장소입니다.")
+        val place = places.lockById(id) ?: throw placeNotFound()
         return place.bookingTerms()
     }
 }

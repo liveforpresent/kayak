@@ -35,7 +35,7 @@ class ImportPlacesUseCaseTest {
         assertEquals(listOf(1 to "RM-1", 2 to "RM-2", 3 to "RM-3", 4 to "RM-4"), result.rejections.map { it.position to it.id })
         assertEquals(4, result.rejections.map { it.reason }.toSet().size)
         assertEquals(listOf("STANDING_DESK"), places.added.single().amenities)
-        assertEquals(OperatingHours(0, 1440), places.added.single().operatingHours)
+        assertEquals(OperatingHours(0, 1440), places.added.single().settings.operatingHours)
         assertEquals(1, result.storedCount)
     }
 

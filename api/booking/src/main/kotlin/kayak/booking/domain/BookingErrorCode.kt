@@ -7,7 +7,6 @@ import kayak.common.ErrorKind
 internal enum class BookingErrorCode(override val kind: ErrorKind) : ErrorCode {
     INVALID_REQUEST(ErrorKind.INVALID),
     QUERY_LIMIT_EXCEEDED(ErrorKind.INVALID),
-    ADMIN_REQUIRED(ErrorKind.FORBIDDEN),
     NOT_BOOKER(ErrorKind.FORBIDDEN),
     OWN_BOOKING_NOT_ALLOWED(ErrorKind.FORBIDDEN),
     BOOKING_NOT_FOUND(ErrorKind.NOT_FOUND),

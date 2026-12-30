@@ -4,7 +4,6 @@ import kayak.booking.application.dto.GetPlaceScheduleQuery
 import kayak.booking.application.dto.GetPlaceScheduleResult
 import kayak.booking.application.port.BookingQueryRepository
 import kayak.booking.domain.SchedulePeriod
-import kayak.booking.domain.requireAdmin
 import kayak.place.application.PlaceExistenceService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional

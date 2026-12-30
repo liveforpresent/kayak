@@ -16,7 +16,6 @@ import kayak.booking.domain.BookingStatus
 import kayak.booking.domain.SchedulePeriod
 import kayak.booking.domain.canSeeDetailsOf
 import kayak.booking.domain.displayAt
-import kayak.booking.domain.isAdmin
 import kayak.member.domain.Actor
 import kayak.member.domain.MemberId
 import kayak.place.domain.BookingTerms

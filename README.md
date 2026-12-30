@@ -30,7 +30,7 @@ docker compose up -d --wait
 docker compose up -d --wait --build
 ```
 
-8080 포트를 이미 쓰고 있으면 저장소 루트에 `.env` 파일을 만들고 `WEB_PORT=9090`처럼 적는다.
+실행되지 않으면 [자주 생기는 문제](#자주-생기는-문제)를 본다.
 
 ## 계정
 
@@ -48,6 +48,19 @@ docker compose up -d --wait --build
 ```
 docker compose exec api cat secrets/account-password
 ```
+
+## 5분 만에 둘러보기
+
+`RM-102`는 관리자의 승인이 필요하고, `RM-101`은 신청하면 바로 확정된다.
+
+1. `member1`로 로그인한다. "장소 찾기"에서 `RM-102`의 "일정 보기와 신청"을 누르고 내일 10:00~11:00을 신청한다. 승인 대기가 된다.
+2. 로그아웃하고 `admin1`로 로그인한다. "승인 대기"에서 승인한다.
+3. 다시 `member1`로 로그인한다. "내 예약"에서 확정된 것을 보고 "변경"을 눌러 시각을 14:00~15:00으로 바꾼다. 다시 승인받아야 한다는 안내가 나오고, 확인란을 켜야 저장된다.
+4. "취소"를 누른다. 비운 시간은 다른 사람이 바로 예약할 수 있다.
+
+## API 명세
+
+로그인한 브라우저에서 http://localhost:8080/api/docs 를 열면 코드에서 만든 OpenAPI 명세(JSON)가 나온다. 로그인과 로그아웃을 포함한 전체 API와 오류 코드는 [유스케이스와 API](api/docs/USE_CASES.md#2-api)에 있다.
 
 ## 장소 데이터
 
@@ -87,6 +100,11 @@ Windows:
 ```
 node --test "web/test/*.test.mjs"
 ```
+
+## 자주 생기는 문제
+
+- **8080 포트를 이미 쓰고 있음:** 저장소 루트에 `.env` 파일을 만들고 `WEB_PORT=9090`처럼 적은 뒤 다시 실행한다. 주소는 http://localhost:9090 이 된다.
+- **`secrets-init`이 실패함:** 비밀번호를 담은 `secrets` 볼륨만 지워진 경우다. 기존 DB에는 다시 접속할 수 없으므로 [초기화](#초기화)한 뒤 실행한다. 자세한 이유는 `docker compose logs secrets-init`에서 확인한다.
 
 ## 종료
 

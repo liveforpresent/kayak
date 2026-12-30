@@ -1,8 +1,10 @@
 package kayak.place.adapter.persistence
 
 import jakarta.persistence.EntityManager
+import kayak.common.generateUuid
 import kayak.place.application.port.PlaceRepository
 import kayak.place.domain.Place
+import kayak.place.domain.PlaceHistory
 import kayak.place.domain.PlaceId
 import org.springframework.stereotype.Repository
 
@@ -18,5 +20,13 @@ internal class PlacePersistenceAdapter(
     override fun add(place: Place) {
         entityManager.persist(PlaceJpaEntity.from(place))
         entityManager.flush()
+    }
+
+    override fun update(place: Place, history: PlaceHistory): Place {
+        val entity = checkNotNull(entityManager.find(PlaceJpaEntity::class.java, place.id.value))
+        entity.apply(place)
+        entityManager.persist(PlaceHistoryJpaEntity.from(generateUuid(), history))
+        entityManager.flush()
+        return entity.toDomain()
     }
 }

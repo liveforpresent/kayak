@@ -54,16 +54,19 @@
 
 - 로그인은 폼 형식(`application/x-www-form-urlencoded`)의 `username`과 `password`로 받는다. Spring Security가 처리하므로 OpenAPI에 나오지 않는다. 나머지 요청의 본문은 JSON이다.
 - `GET /api/auth/me`는 ID, 이름, 역할만 응답한다.
-- `GET /api/places`는 결과를 ID순으로 응답한다. 빈 조건(`building=`)은 지정하지 않은 것으로 보고, 장비를 여러 개 고를 때는 `amenities`를 여러 번 보내거나 쉼표로 잇는다.
-- 요청 본문의 자료형은 고쳐 받지 않는다. 인원 `6.5`와 `"6"`, 숫자로 보낸 시각은 400이다. 시각의 형식은 [ADR 0007](../../docs/adr/0007_TIME_STORAGE.md)에 있다.
+- `GET /api/places`는 결과를 ID순으로 응답한다. 빈 조건(`building=`)은 지정하지 않은 것으로 보고, 장비를 여러 개 고를 때는 `amenities`를 여러 번 보내거나 쉼표로 잇는다. 설정을 바꿀 때 보낼 `version`은 관리자에게만 주고 구성원에게는 `null`이다.
+- 요청 본문의 자료형은 고쳐 받지 않는다. 인원 `6.5`와 `"6"`, 숫자로 보낸 제목과 시각은 400이다. 시각의 형식은 [ADR 0007](../../docs/adr/0007_TIME_STORAGE.md)에 있다.
 - 응답의 예약 `status`는 저장된 상태가 아니라 조회 시각까지 고려한 상태다(BR-27, BR-39).
 - `GET /api/bookings/me`는 `period`(`UPCOMING`, `PAST`), `page`(0부터), `size`를 받는다. 보내지 않거나 비우면 예정의 첫 페이지다. 마지막을 넘은 페이지는 오류가 아니라 빈 목록과 전체 건수(`totalCount`)로 응답한다.
 - `GET /api/bookings/me`의 `reason`은 관리자가 거절, 취소, 조기 종료하며 남긴 사유이고 없으면 `null`이다. 취소된 예약에 사유가 있으면 관리자가 취소한 것이다. `earlyEnd`는 조기 반납이면 `RETURN_EARLY`, 조기 종료면 `END_EARLY`, 일찍 끝나지 않았으면 `null`이다.
 - `GET /api/admin/bookings/pending`은 `page`와 `size`를 `GET /api/bookings/me`와 같게 받는다. `bookedByMe`가 `true`인 예약은 조회한 관리자의 예약이라 승인도 거절도 할 수 없다(BR-24, BR-26).
 - `POST /api/bookings/{id}/change`는 바꾸지 않을 항목도 지금 값으로 모두 받고, `POST /api/bookings`와 같은 항목을 응답한다. 값이 모두 같으면 버전이 그대로다(BR-33). `reapprovalConfirmed`를 보내지 않으면 안내를 확인하지 않은 것으로 본다(BR-31).
 - 승인, 거절, 취소는 예약 ID, 바뀐 상태, 새 버전만 응답한다. 조기 반납과 조기 종료는 앞당긴 종료 시각 `endAt`도 응답한다. 본인 취소와 조기 반납은 요청 본문을 받지 않는다. 형식이 틀린 예약 ID는 400, 형식은 맞지만 없는 ID는 404다.
-- `GET /api/places/available`은 `startAt`과 `endAt`을 반드시 받고, 나머지 조건과 응답 항목은 `GET /api/places`와 같다. 지난 시각처럼 예약할 수 있는 장소가 없을 뿐이면 오류가 아니라 빈 목록이다. 쿼리의 `+`는 공백으로 읽히므로 `+09:00`은 `%2B09:00`으로 보낸다.
+- `GET /api/places/available`은 `startAt`과 `endAt`을 반드시 받고, 나머지 조건과 응답 항목은 `version`이 없는 것만 빼면 `GET /api/places`와 같다. 지난 시각처럼 예약할 수 있는 장소가 없을 뿐이면 오류가 아니라 빈 목록이다. 쿼리의 `+`는 공백으로 읽히므로 `+09:00`은 `%2B09:00`으로 보낸다.
 - `GET /api/places/{id}/schedule`은 한국 날짜 `startDate`, `endDate`와 관리자만 쓰는 `includeInactive`(거절, 취소, 만료 포함)를 받는다. 예약마다 시간과 예약자 이름을 주고, 예약 ID와 내용, 상태, 버전은 `details`에 담는다. 구성원이 보는 타인의 예약은 `details`가 `null`이다(BR-04).
+- `PUT /api/admin/places/{id}/settings`는 바꾸지 않을 항목도 모두 받는다. `operatingHours`의 `null`은 24시간, `maxBookingMinutes`의 `null`은 제한 없음이므로, 빠뜨린 항목은 `null`로 보지 않고 400으로 거절한다. 저장한 설정과 버전을 응답하며, 값이 모두 같으면 버전이 그대로다(BR-08).
+- `GET /api/admin/places/{id}/history`는 페이지를 나누지 않고 최신순으로 모두 응답한다. 시각이 같으면 나중에 바꾼 것이 앞에 온다. `before`와 `after`에는 바뀐 항목만 있다.
+- `GET /api/admin/places/{id}/affected-bookings`는 `page`와 `size`를 `GET /api/bookings/me`와 같게 받는다. `bookedByMe`가 `true`이면 조회한 관리자의 예약이라 관리자 기능으로 처리할 수 없다(BR-26, BR-36).
 - 관리자 전용 API는 `/api/admin` 아래에 둔다. 장소 일정의 `includeInactive`만 예외다. 권한은 경로가 아니라 application에서 확인한다([ARCHITECTURE.md 8장](ARCHITECTURE.md#8-인증과-인가)).
 - 예약의 상태나 내용을 바꾸는 행위는 `POST /{id}/<행위>`로 쓴다. 장소 설정은 설정 전체를 저장하므로 `PUT`을 쓴다.
 - 버전은 `expectedVersion`이다. 대상과 전달 방식은 [ARCHITECTURE.md 7장](ARCHITECTURE.md#7-화면과-현재-내용의-일치-확인)에 있다.
@@ -109,7 +112,7 @@
 
 | 코드 | HTTP | 발생 조건 | BR |
 |---|---|---|---|
-| `INVALID_REQUEST` | 400 | 형식 오류, 필수값 누락. 빈 제목·목적·사유, 너무 긴 제목·목적·사유, 형식이 틀린 예약 ID, 빠진 `expectedVersion`, 시작일과 종료일 중 하나만 보낸 일정 조회, 시작이나 종료가 없는 빈 장소 검색, 1명 미만의 탐색 인원, NUL 문자가 있는 탐색 조건, 음수 페이지, 1건 미만의 페이지 크기 포함 | BR-05, BR-23, BR-26, BR-36, BR-42, BR-44, BR-46 |
+| `INVALID_REQUEST` | 400 | 형식 오류, 필수값 누락. 빈 제목·목적·사유, 너무 긴 제목·목적·사유, 형식이 틀린 예약 ID, 빠진 `expectedVersion`, 빠졌거나 자료형이 다른 장소 설정, 시작일과 종료일 중 하나만 보낸 일정 조회, 시작이나 종료가 없는 빈 장소 검색, 1명 미만의 탐색 인원, NUL 문자가 있는 탐색 조건, 음수 페이지, 1건 미만의 페이지 크기 포함 | BR-05, BR-08, BR-23, BR-26, BR-36, BR-42, BR-44, BR-46 |
 | `QUERY_LIMIT_EXCEEDED` | 400 | 장소 일정의 기간이나 한 페이지의 건수가 최대를 넘음 | BR-44, BR-46 |
 | `UNAUTHENTICATED` | 401 | 로그인하지 않음 | BR-01 |
 | `LOGIN_FAILED` | 401 | 로그인 ID나 비밀번호가 틀리거나 비어 있음. 이유를 구분하지 않는다 | BR-01 |
@@ -133,7 +136,7 @@
 | `ATTENDEE_COUNT_OUT_OF_RANGE` | 422 | 인원이 1명 미만이거나 정원을 넘음 | BR-22 |
 | `PLACE_IN_MAINTENANCE` | 422 | 점검 중이라 할 수 없는 신청, 승인, 변경 | BR-25, BR-37, BR-38 |
 | `END_TIME_UNCHANGED` | 422 | 조기 반납이나 조기 종료를 해도 종료 시각이 같음 | BR-35, BR-36 |
-| `INVALID_PLACE_SETTINGS` | 422 | 장소 설정값이 검증 기준을 어김 | BR-07, BR-08 |
+| `INVALID_PLACE_SETTINGS` | 422 | 장소 설정값이 검증 기준을 어김. 모르는 상태와 잘못된 시각 형식 포함 | BR-07, BR-08 |
 | `INVALID_SEARCH_PERIOD` | 422 | 검색 시간대나 일정 기간의 종료가 시작보다 빠름 | BR-05, BR-44 |
 | `INTERNAL_ERROR` | 500 | 예상하지 못한 오류. 원인은 로그에만 남긴다 | - |
 | `TEMPORARILY_UNAVAILABLE` | 503 | 교착이나 잠금 대기 초과 | BR-41 |

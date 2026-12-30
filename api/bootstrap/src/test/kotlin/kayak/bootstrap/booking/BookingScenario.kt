@@ -24,6 +24,7 @@ class BookingScenario(private val jdbc: JdbcClient, private val dataSource: Data
         clock.reset()
         jdbc.sql("DELETE FROM booking_history").update()
         jdbc.sql("DELETE FROM booking").update()
+        jdbc.sql("DELETE FROM place_history").update()
         jdbc.sql("DELETE FROM place WHERE id LIKE 'T-%'").update()
         jdbc.sql("UPDATE place SET requires_approval = false WHERE id = 'RM-101'").update()
     }

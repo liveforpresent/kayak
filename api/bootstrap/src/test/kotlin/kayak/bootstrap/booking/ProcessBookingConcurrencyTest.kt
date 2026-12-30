@@ -4,6 +4,7 @@ import kayak.bootstrap.ApiClient
 import kayak.bootstrap.ApiResponse
 import kayak.bootstrap.IntegrationTest
 import kayak.bootstrap.TestClock
+import kayak.bootstrap.place.changeSettings
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -215,14 +216,17 @@ class ProcessBookingConcurrencyTest(
         scenario.addPlace("T-1")
         val pending = scenario.addBooking("T-1", "member1", "10:00~11:00", "PENDING")
         lateinit var approval: CompletableFuture<ApiResponse>
+        lateinit var maintenance: CompletableFuture<ApiResponse>
         scenario.inOtherTransaction { other ->
-            // 장소 설정 변경 기능은 아직 없어 SQL로 대신한다.
-            other.run("UPDATE place SET status = 'MAINTENANCE' WHERE id = 'T-1'")
-            approval = CompletableFuture.supplyAsync { admin.approve(pending) }
+            // 이력을 저장하지 못하게 막아 점검 전환을 커밋 직전에 멈춘다.
+            other.run("LOCK TABLE place_history IN SHARE MODE")
+            maintenance = CompletableFuture.supplyAsync(::startMaintenance)
             scenario.awaitLockWaits()
-            other.commit()
+            approval = CompletableFuture.supplyAsync { admin.approve(pending) }
+            scenario.awaitLockWaits(2)
         }
 
+        assertEquals(200, maintenance.join().status) { maintenance.join().body }
         assertEquals("PLACE_IN_MAINTENANCE", approval.join().code) { approval.join().body }
         assertEquals("PENDING", scenario.booking(pending)["status"])
     }
@@ -231,18 +235,19 @@ class ProcessBookingConcurrencyTest(
     fun `BR-25 BR-37 BR-41 TC-18 점검 전환은 처리 중인 승인을 기다린다`() {
         scenario.addPlace("T-1")
         val pending = scenario.addBooking("T-1", "member1", "10:00~11:00", "PENDING")
-        lateinit var maintenance: CompletableFuture<Int>
+        lateinit var maintenance: CompletableFuture<ApiResponse>
         val approval = approveSlowly(pending) {
-            maintenance = CompletableFuture.supplyAsync {
-                jdbc.sql("UPDATE place SET status = 'MAINTENANCE' WHERE id = 'T-1'").update()
-            }
+            maintenance = CompletableFuture.supplyAsync(::startMaintenance)
             scenario.awaitLockWaits(2)
         }
 
         assertEquals(200, approval.status) { approval.body }
-        assertEquals(1, maintenance.join())
+        assertEquals(200, maintenance.join().status) { maintenance.join().body }
         assertEquals("CONFIRMED", scenario.booking(pending)["status"])
     }
+
+    private fun startMaintenance() =
+        clients.getValue("admin2").changeSettings("T-1", "status" to "\"MAINTENANCE\"")
 
     /** 승인이 시각을 읽고 이력을 저장하는 순간에 멈춘 동안 [action]을 실행한다. 처리자의 외래 키 검사를 막아서 멈춘다. */
     private fun approveSlowly(bookingId: UUID, action: () -> Unit): ApiResponse {

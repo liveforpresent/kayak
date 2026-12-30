@@ -6,6 +6,7 @@ import kayak.common.ErrorKind
 
 internal enum class PlaceErrorCode(override val kind: ErrorKind) : ErrorCode {
     PLACE_NOT_FOUND(ErrorKind.NOT_FOUND),
+    VERSION_MISMATCH(ErrorKind.CONFLICT),
     INVALID_PLACE_SETTINGS(ErrorKind.RULE_VIOLATION),
 }
 

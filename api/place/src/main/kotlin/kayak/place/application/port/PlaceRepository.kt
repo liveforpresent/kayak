@@ -1,6 +1,7 @@
 package kayak.place.application.port
 
 import kayak.place.domain.Place
+import kayak.place.domain.PlaceHistory
 import kayak.place.domain.PlaceId
 
 internal interface PlaceRepository {
@@ -10,4 +11,7 @@ internal interface PlaceRepository {
     fun lockById(id: PlaceId): Place?
 
     fun add(place: Place)
+
+    /** 바뀐 설정과 이력을 함께 저장하고, 새 버전이 담긴 장소를 돌려준다. */
+    fun update(place: Place, history: PlaceHistory): Place
 }

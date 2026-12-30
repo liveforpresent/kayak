@@ -4,7 +4,6 @@ import kayak.booking.application.dto.ListPendingBookingsQuery
 import kayak.booking.application.dto.ListPendingBookingsResult
 import kayak.booking.application.port.BookingQueryRepository
 import kayak.booking.domain.BookingPage
-import kayak.booking.domain.requireAdmin
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock

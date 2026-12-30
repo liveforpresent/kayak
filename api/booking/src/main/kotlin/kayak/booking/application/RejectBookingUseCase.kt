@@ -4,7 +4,6 @@ import kayak.booking.application.dto.RejectBookingCommand
 import kayak.booking.application.dto.RejectBookingResult
 import kayak.booking.application.port.BookingRepository
 import kayak.booking.domain.ProcessingReason
-import kayak.booking.domain.requireAdmin
 import kayak.booking.domain.requireSameVersion
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional

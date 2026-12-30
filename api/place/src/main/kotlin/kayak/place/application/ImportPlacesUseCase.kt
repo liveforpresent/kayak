@@ -9,6 +9,7 @@ import kayak.place.application.port.PlaceRepository
 import kayak.place.domain.OperatingHours
 import kayak.place.domain.Place
 import kayak.place.domain.PlaceId
+import kayak.place.domain.PlaceSettings
 import kayak.place.domain.PlaceStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -39,12 +40,14 @@ internal class ImportPlacesUseCase(private val places: PlaceRepository) {
         name,
         building,
         floor,
-        capacity,
         amenities,
-        operatingHours?.let { OperatingHours.of(it.start, it.end) },
-        maxBookingMinutes,
-        requiresApproval,
-        PlaceStatus.of(status),
+        PlaceSettings(
+            PlaceStatus.of(status),
+            operatingHours?.let { OperatingHours.of(it.start, it.end) },
+            maxBookingMinutes,
+            capacity,
+            requiresApproval,
+        ),
         note,
     )
 

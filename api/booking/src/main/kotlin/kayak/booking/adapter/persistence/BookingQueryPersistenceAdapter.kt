@@ -1,6 +1,7 @@
 package kayak.booking.adapter.persistence
 
 import kayak.booking.application.dto.GetPlaceScheduleResult
+import kayak.booking.application.dto.ListAffectedBookingsResult
 import kayak.booking.application.dto.ListMyBookingsResult
 import kayak.booking.application.dto.ListPendingBookingsResult
 import kayak.booking.application.dto.SearchAvailablePlacesQuery
@@ -16,7 +17,6 @@ import kayak.booking.domain.BookingStatus
 import kayak.booking.domain.SchedulePeriod
 import kayak.booking.domain.canSeeDetailsOf
 import kayak.booking.domain.displayAt
-import kayak.booking.domain.isAdmin
 import kayak.member.domain.Actor
 import kayak.member.domain.MemberId
 import kayak.place.domain.BookingTerms
@@ -77,6 +77,27 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         return ListPendingBookingsResult(bookings, page.page, page.size, totalCount)
     }
 
+    override fun listUnfinishedByPlace(
+        placeId: PlaceId,
+        viewerId: MemberId,
+        page: BookingPage,
+        now: Instant,
+    ): ListAffectedBookingsResult {
+        val params = mapOf("placeId" to placeId.value, "now" to now.atOffset(ZoneOffset.UTC))
+        val bookings = jdbc.sql("$SELECT_AFFECTED WHERE $IS_UNFINISHED_AT_PLACE ORDER BY b.start_at, b.id LIMIT :size OFFSET :offset")
+            .params(params)
+            .param("viewerId", viewerId.value.toJavaUuid())
+            .param("size", page.size)
+            .param("offset", page.offset)
+            .query { row, _ -> row.toAffectedItem(now) }
+            .list()
+        val totalCount = jdbc.sql("SELECT count(*) FROM booking b WHERE $IS_UNFINISHED_AT_PLACE")
+            .params(params)
+            .query(Long::class.java)
+            .single()
+        return ListAffectedBookingsResult(bookings, page.page, page.size, totalCount)
+    }
+
     override fun listByPlace(
         placeId: PlaceId,
         period: SchedulePeriod,
@@ -125,6 +146,23 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         createdAt = instant("created_at"),
         version = getLong("version"),
     )
+
+    private fun ResultSet.toAffectedItem(now: Instant): ListAffectedBookingsResult.Item {
+        val startAt = instant("start_at")
+        val endAt = instant("end_at")
+        return ListAffectedBookingsResult.Item(
+            id = BookingId(getObject("id", UUID::class.java).toKotlinUuid()),
+            startAt = startAt,
+            endAt = endAt,
+            bookerName = getString("booker_name"),
+            bookedByMe = getBoolean("booked_by_me"),
+            title = getString("title"),
+            purpose = getString("purpose"),
+            attendeeCount = getInt("attendee_count"),
+            status = BookingStatus.valueOf(getString("status")).displayAt(now, startAt, endAt),
+            version = getLong("version"),
+        )
+    }
 
     private fun ResultSet.toScheduleItem(viewer: Actor, now: Instant): GetPlaceScheduleResult.Item {
         val startAt = instant("start_at")
@@ -218,6 +256,14 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
 
         /** 시간대를 차지하는 예약. */
         const val OCCUPIES_TIME = "(b.status = 'CONFIRMED' OR $IS_PENDING)"
+
+        const val IS_UNFINISHED_AT_PLACE = "b.place_id = :placeId AND b.end_at > :now AND $OCCUPIES_TIME"
+
+        const val SELECT_AFFECTED = """
+            SELECT b.id, b.start_at, b.end_at, m.name AS booker_name, b.booker_id = :viewerId AS booked_by_me,
+                   b.title, b.purpose, b.attendee_count, b.status, b.version
+            FROM booking b JOIN member m ON m.id = b.booker_id
+        """
 
         const val SCHEDULE = """
             SELECT b.id, b.booker_id, m.name AS booker_name, b.start_at, b.end_at,

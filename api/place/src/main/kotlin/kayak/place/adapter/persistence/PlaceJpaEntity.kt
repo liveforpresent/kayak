@@ -9,6 +9,7 @@ import jakarta.persistence.Version
 import kayak.place.domain.OperatingHours
 import kayak.place.domain.Place
 import kayak.place.domain.PlaceId
+import kayak.place.domain.PlaceSettings
 import kayak.place.domain.PlaceStatus
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
@@ -43,14 +44,27 @@ internal class PlaceJpaEntity(
             name,
             building,
             floor,
-            capacity,
             amenities,
-            if (open == null || close == null) null else OperatingHours(open, close),
-            maxBookingMinutes,
-            requiresApproval,
-            status,
+            PlaceSettings(
+                status,
+                if (open == null || close == null) null else OperatingHours(open, close),
+                maxBookingMinutes,
+                capacity,
+                requiresApproval,
+            ),
             note,
+            version,
         )
+    }
+
+    fun apply(place: Place) {
+        val settings = place.settings
+        status = settings.status
+        openMinute = settings.operatingHours?.openMinute
+        closeMinute = settings.operatingHours?.closeMinute
+        maxBookingMinutes = settings.maxBookingMinutes
+        capacity = settings.capacity
+        requiresApproval = settings.requiresApproval
     }
 
     companion object {
@@ -59,13 +73,13 @@ internal class PlaceJpaEntity(
             place.name,
             place.building,
             place.floor,
-            place.capacity,
+            place.settings.capacity,
             place.amenities,
-            place.operatingHours?.openMinute,
-            place.operatingHours?.closeMinute,
-            place.maxBookingMinutes,
-            place.requiresApproval,
-            place.status,
+            place.settings.operatingHours?.openMinute,
+            place.settings.operatingHours?.closeMinute,
+            place.settings.maxBookingMinutes,
+            place.settings.requiresApproval,
+            place.settings.status,
             place.note,
         )
     }

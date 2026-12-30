@@ -41,11 +41,21 @@ class PlaceSearchTest(@LocalServerPort port: Int) {
             "requiresApproval" to false,
             "status" to "MAINTENANCE",
             "note" to "음향 장비 교체 작업 중",
+            "version" to null,
         )
         assertEquals(maintenance, places[3])
         assertEquals(mapOf("start" to "00:00", "end" to "24:00"), places[2]["operatingHours"])
         assertEquals(null, places[4]["operatingHours"])
         assertEquals(180, places[4]["maxBookingMinutes"])
+    }
+
+    @Test
+    fun `BR-08 BR-42 설정을 바꿀 수 있는 관리자에게만 버전을 보여준다`() {
+        val versions = JsonPath.read<List<Any?>>(search("").body, "$.places[*].version")
+        assertEquals(List(5) { null }, versions)
+
+        client.login("admin1")
+        assertEquals(List(5) { 0 }, JsonPath.read<List<Any?>>(search("").body, "$.places[*].version"))
     }
 
     @ParameterizedTest

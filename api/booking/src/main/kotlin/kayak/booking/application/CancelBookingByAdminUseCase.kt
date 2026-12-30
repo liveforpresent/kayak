@@ -4,7 +4,6 @@ import kayak.booking.application.dto.CancelBookingByAdminCommand
 import kayak.booking.application.dto.CancelBookingByAdminResult
 import kayak.booking.application.port.BookingRepository
 import kayak.booking.domain.ProcessingReason
-import kayak.booking.domain.requireAdmin
 import kayak.booking.domain.requireSameVersion
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional

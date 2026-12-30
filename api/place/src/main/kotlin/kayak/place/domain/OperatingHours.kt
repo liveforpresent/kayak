@@ -8,12 +8,20 @@ data class OperatingHours(val openMinute: Int, val closeMinute: Int) {
         }
     }
 
+    /** `08:00` 형식의 시작. */
+    val start: String get() = textOf(openMinute)
+
+    /** `20:00` 형식의 종료. 하루의 끝은 `24:00`이다. */
+    val end: String get() = textOf(closeMinute)
+
     companion object {
         private const val MINUTES_OF_DAY = 24 * 60
         private val TIME = Regex("([01][0-9]|2[0-3]):([0-5][0-9])")
 
         /** `08:00` 형식으로 읽는다. 하루의 끝은 `24:00`이고, 종료가 `00:00`이면 시작보다 빠른 시각으로 본다. */
         fun of(start: String, end: String): OperatingHours = OperatingHours(minuteOf(start), minuteOf(end))
+
+        private fun textOf(minute: Int): String = "%02d:%02d".format(minute / 60, minute % 60)
 
         private fun minuteOf(time: String): Int {
             if (time == "24:00") return MINUTES_OF_DAY

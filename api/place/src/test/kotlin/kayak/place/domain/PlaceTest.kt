@@ -1,27 +1,31 @@
 package kayak.place.domain
 
 import kayak.common.DomainException
+import kayak.member.domain.MemberId
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import java.time.Instant
+import kotlin.uuid.Uuid
 
 class PlaceTest {
     @Test
     fun `BR-07 정원 1명과 최대 시간 30분은 허용한다`() {
         val place = place(capacity = 1, maxBookingMinutes = 30)
 
-        assertEquals(1, place.capacity)
-        assertEquals(30, place.maxBookingMinutes)
+        assertEquals(1, place.settings.capacity)
+        assertEquals(30, place.settings.maxBookingMinutes)
     }
 
     @Test
     fun `BR-07 운영시간과 최대 시간은 없을 수 있다`() {
         val place = place(operatingHours = null, maxBookingMinutes = null)
 
-        assertEquals(null, place.operatingHours)
-        assertEquals(null, place.maxBookingMinutes)
+        assertEquals(null, place.settings.operatingHours)
+        assertEquals(null, place.settings.maxBookingMinutes)
     }
 
     @ParameterizedTest
@@ -54,6 +58,23 @@ class PlaceTest {
         assertRejected { place(note = text) }
     }
 
+    @Test
+    fun `BR-08 값이 모두 같으면 바꾸지 않고 다르면 바뀐 항목만 이력에 담는다`() {
+        val place = place()
+        assertNull(place.changeSettings(place.settings.copy(), ADMIN, NOW))
+
+        val settings = place.settings.copy(operatingHours = null, maxBookingMinutes = 60, status = PlaceStatus.MAINTENANCE)
+        val history = place.changeSettings(settings, ADMIN, NOW)
+
+        assertEquals(settings, place.settings)
+        assertEquals(true, place.bookingTerms().inMaintenance)
+        val before = mapOf(
+            "status" to "ACTIVE", "operatingHours" to mapOf("start" to "08:00", "end" to "20:00"), "maxBookingMinutes" to 120,
+        )
+        val after = mapOf("status" to "MAINTENANCE", "operatingHours" to null, "maxBookingMinutes" to 60)
+        assertEquals(PlaceHistory(PlaceId("RM-101"), ADMIN, before, after, NOW), history)
+    }
+
     private fun assertRejected(create: () -> Any) {
         val exception = assertThrows(DomainException::class.java) { create() }
         assertEquals("INVALID_PLACE_SETTINGS", exception.code.name)
@@ -69,7 +90,13 @@ class PlaceTest {
         maxBookingMinutes: Int? = 120,
         note: String? = null,
     ) = Place(
-        PlaceId(id), name, building, 3, capacity, amenities, operatingHours, maxBookingMinutes,
-        requiresApproval = false, status = PlaceStatus.ACTIVE, note = note,
+        PlaceId(id), name, building, 3, amenities,
+        PlaceSettings(PlaceStatus.ACTIVE, operatingHours, maxBookingMinutes, capacity, requiresApproval = false),
+        note,
     )
+
+    private companion object {
+        val ADMIN = MemberId(Uuid.fromLongs(0, 1))
+        val NOW: Instant = Instant.parse("2027-01-05T01:00:00Z")
+    }
 }

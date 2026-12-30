@@ -4,7 +4,6 @@ import kayak.booking.application.dto.ApproveBookingCommand
 import kayak.booking.application.dto.ApproveBookingResult
 import kayak.booking.application.port.BookingRepository
 import kayak.booking.application.port.isStill
-import kayak.booking.domain.requireAdmin
 import kayak.booking.domain.requireSameVersion
 import kayak.place.application.PlaceLockService
 import org.springframework.stereotype.Service

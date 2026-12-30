@@ -31,6 +31,7 @@ class JpaEntityTest(private val entityManagerFactory: EntityManagerFactory) {
             val missingIds = mapOf(
                 "MemberJpaEntity" to UUID(0, 0),
                 "PlaceJpaEntity" to "none",
+                "PlaceHistoryJpaEntity" to UUID(0, 0),
                 "BookingJpaEntity" to UUID(0, 0),
                 "BookingHistoryJpaEntity" to UUID(0, 0),
             )

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.util.UUID
@@ -135,17 +136,24 @@ class GetPlaceScheduleTest(
         }
     }
 
-    @Test
-    fun `BR-17 BR-44 TC-34 기간에 일부라도 겹치는 예약을 한 번씩 보여준다`() {
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `BR-17 BR-44 TC-34 기간에 일부라도 겹치는 예약을 한 번씩 보여준다`(includeInactive: Boolean) {
         scenario.addBooking("RM-301", "member2", "2027-01-05T23:00~2027-01-06T01:00")
         scenario.addBooking("RM-301", "member2", "2027-01-07T23:00~2027-01-08T00:00")
-        fun times(startDate: String, endDate: String, placeId: String = "RM-301") =
-            startTimes(other.schedule(placeId, "startDate=2027-01-$startDate&endDate=2027-01-$endDate"))
+        fun times(startDate: String, endDate: String, placeId: String = "RM-301"): List<String> {
+            val period = "startDate=2027-01-$startDate&endDate=2027-01-$endDate"
+            return startTimes(admin.schedule(placeId, "$period&includeInactive=$includeInactive"))
+        }
 
         assertEquals(listOf("23:00"), times("05", "05"))
         assertEquals(listOf("23:00"), times("06", "06"))
         assertEquals(listOf("23:00"), times("05", "06"))
         assertEquals(emptyList<String>(), times("08", "08"))
+
+        scenario.addBooking("RM-301", "member2", "2027-01-10T00:00~2027-01-10T01:00")
+        assertEquals(emptyList<String>(), times("09", "09"))
+        assertEquals(listOf("00:00"), times("10", "10"))
 
         scenario.addPlace("T-X", maxBookingMinutes = 4320)
         scenario.addBooking("T-X", "admin1", "2027-01-05T10:00~2027-01-08T10:00")

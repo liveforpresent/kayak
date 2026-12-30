@@ -130,7 +130,7 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         viewer: Actor,
         includeInactive: Boolean,
         now: Instant,
-    ): List<GetPlaceScheduleResult.Item> = jdbc.sql(SCHEDULE)
+    ): List<GetPlaceScheduleResult.Item> = jdbc.sql(if (includeInactive) SCHEDULE_WITH_INACTIVE else SCHEDULE)
         .param("placeId", placeId.value)
         .param("startAt", period.startAt.atOffset(ZoneOffset.UTC))
         .param("endAt", period.endAt.atOffset(ZoneOffset.UTC))
@@ -336,7 +336,15 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         /** 시간대를 차지하는 예약. */
         const val OCCUPIES_TIME = "(b.status = 'CONFIRMED' OR $IS_PENDING)"
 
-        const val IS_UNFINISHED_AT_PLACE = "b.place_id = :placeId AND b.end_at > :now AND $OCCUPIES_TIME"
+        /**
+         * 시간대를 차지하는 예약의 시간이 주어진 범위와 겹치는지. 뒤에 범위를 붙여 쓴다.
+         * 겹침 제약(ex_booking_place)의 인덱스에서 시간까지 찾도록 상태와 범위를 제약과 같은 형태로 적는다.
+         */
+        const val OCCUPIES_TIME_IN = """
+            b.status IN ('PENDING', 'CONFIRMED') AND $OCCUPIES_TIME AND tstzrange(b.start_at, b.end_at, '[)') &&
+        """
+
+        const val IS_UNFINISHED_AT_PLACE = "b.place_id = :placeId AND $OCCUPIES_TIME_IN tstzrange(:now, NULL, '[)')"
 
         const val SELECT_AFFECTED = """
             SELECT b.id, b.start_at, b.end_at, m.name AS booker_name, b.booker_id = :viewerId AS booked_by_me,
@@ -344,17 +352,28 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
             FROM booking b JOIN member m ON m.id = b.booker_id
         """
 
-        const val SCHEDULE = """
+        const val SELECT_SCHEDULE = """
             SELECT b.id, b.booker_id, m.name AS booker_name, b.start_at, b.end_at,
                    b.title, b.purpose, b.attendee_count, b.status, b.version
             FROM booking b JOIN member m ON m.id = b.booker_id
-            WHERE b.place_id = :placeId AND b.start_at < :endAt AND b.end_at > :startAt
-              AND (:includeInactive OR $OCCUPIES_TIME)
-              AND (:viewerIsAdmin OR b.booker_id = :viewerId OR b.end_at > :now)
+            WHERE b.place_id = :placeId AND (:viewerIsAdmin OR b.booker_id = :viewerId OR b.end_at > :now)
+        """
+
+        const val SCHEDULE = """
+            $SELECT_SCHEDULE AND $OCCUPIES_TIME_IN tstzrange(:startAt, :endAt, '[)')
             ORDER BY b.start_at, b.id
         """
 
-        /** 범위와 상태 조건은 겹침 제약(ex_booking_place)의 인덱스를 쓸 수 있는 형태로 적는다. */
+        /**
+         * 거절, 취소, 만료는 겹침 제약의 인덱스에 없어 시간으로 바로 찾지 못한다.
+         * `:includeInactive` 조건은 항상 참이지만 지우지 않는다. 지우면 반복해서 실행할 때 더 느린 계획으로 바뀐다
+         * (api/docs/performance/0001_BOOKING_TIME_RANGE_QUERY.md).
+         */
+        const val SCHEDULE_WITH_INACTIVE = """
+            $SELECT_SCHEDULE AND b.start_at < :endAt AND b.end_at > :startAt AND (:includeInactive OR $OCCUPIES_TIME)
+            ORDER BY b.start_at, b.id
+        """
+
         const val PLACES_WITHOUT_OVERLAP = """
             SELECT p.id, p.name, p.building, p.floor, p.capacity, p.amenities, p.open_minute, p.close_minute,
                    p.max_booking_minutes, p.requires_approval, p.status, p.note
@@ -365,8 +384,7 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
               AND p.amenities @> CAST(:amenities AS text[])
               AND NOT EXISTS (
                   SELECT 1 FROM booking b
-                  WHERE b.place_id = p.id AND b.status IN ('PENDING', 'CONFIRMED') AND $OCCUPIES_TIME
-                    AND tstzrange(b.start_at, b.end_at, '[)') && tstzrange(:startAt, :endAt, '[)')
+                  WHERE b.place_id = p.id AND $OCCUPIES_TIME_IN tstzrange(:startAt, :endAt, '[)')
               )
             ORDER BY p.id
         """

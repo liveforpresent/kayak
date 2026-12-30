@@ -6,10 +6,13 @@ import kayak.booking.adapter.web.dto.CreateBookingRequest
 import kayak.booking.adapter.web.dto.CreateBookingResponse
 import kayak.booking.adapter.web.dto.ListMyBookingsRequest
 import kayak.booking.adapter.web.dto.ListMyBookingsResponse
+import kayak.booking.adapter.web.dto.ReturnBookingEarlyResponse
 import kayak.booking.application.CancelBookingUseCase
 import kayak.booking.application.CreateBookingUseCase
 import kayak.booking.application.ListMyBookingsUseCase
+import kayak.booking.application.ReturnBookingEarlyUseCase
 import kayak.booking.application.dto.CancelBookingCommand
+import kayak.booking.application.dto.ReturnBookingEarlyCommand
 import kayak.member.domain.Actor
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
@@ -27,6 +30,7 @@ internal class BookingController(
     private val createBookingUseCase: CreateBookingUseCase,
     private val listMyBookingsUseCase: ListMyBookingsUseCase,
     private val cancelBookingUseCase: CancelBookingUseCase,
+    private val returnBookingEarlyUseCase: ReturnBookingEarlyUseCase,
 ) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -40,4 +44,8 @@ internal class BookingController(
     @PostMapping("/{id}/cancel")
     fun cancelBooking(actor: Actor, @PathVariable id: String): CancelBookingResponse =
         CancelBookingResponse.from(cancelBookingUseCase.execute(CancelBookingCommand(actor, bookingIdOf(id))))
+
+    @PostMapping("/{id}/return-early")
+    fun returnBookingEarly(actor: Actor, @PathVariable id: String): ReturnBookingEarlyResponse =
+        ReturnBookingEarlyResponse.from(returnBookingEarlyUseCase.execute(ReturnBookingEarlyCommand(actor, bookingIdOf(id))))
 }

@@ -48,6 +48,7 @@ class OpenApiTest(@LocalServerPort port: Int) {
         assertEquals(true, "placeName" in fields("Booking"))
         assertEquals(fields("Place"), fields("AvailablePlace"))
         assertEquals(true, "bookedByMe" in fields("PendingBooking"))
+        assertEquals(true, fields("Booking").containsAll(setOf("reason", "earlyEnd")))
         val required: List<String> = JsonPath.read(docs, "$.components.schemas['RejectBookingRequest'].required")
         assertEquals(setOf("expectedVersion", "reason"), required.toSet())
     }

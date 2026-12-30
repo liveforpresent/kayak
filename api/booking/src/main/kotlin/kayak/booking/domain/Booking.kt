@@ -11,7 +11,7 @@ internal class Booking private constructor(
     val id: BookingId,
     val placeId: PlaceId,
     val bookerId: MemberId,
-    val period: BookingPeriod,
+    period: BookingPeriod,
     val originalEndAt: Instant,
     val content: BookingContent,
     val attendeeCount: Int,
@@ -19,6 +19,9 @@ internal class Booking private constructor(
     val createdAt: Instant,
     val version: Long?,
 ) {
+    var period: BookingPeriod = period
+        private set
+
     var status: BookingStatus = status
         private set
 
@@ -84,6 +87,20 @@ internal class Booking private constructor(
         return changeStatus(BookingStatus.CANCELLED, BookingAction.CANCEL, actor, reason, now)
     }
 
+    /** BR-35 */
+    fun returnEarly(actor: Actor, now: Instant): BookingHistory {
+        requireBooker(actor)
+        requireStatus(now, BookingDisplayStatus.IN_USE) { "이용 중인 예약만 반납할 수 있습니다." }
+        return shorten(BookingAction.RETURN_EARLY, actor, reason = null, now)
+    }
+
+    /** BR-36 */
+    fun endEarly(actor: Actor, reason: ProcessingReason, now: Instant): BookingHistory {
+        requireBookedByOther(actor)
+        requireStatus(now, BookingDisplayStatus.IN_USE) { "이용 중인 예약만 종료할 수 있습니다." }
+        return shorten(BookingAction.END_EARLY, actor, reason, now)
+    }
+
     /** 저장된 상태가 아니라 [now]까지 고려한 상태로 판단한다(BR-27, BR-39). */
     private fun requireStatus(now: Instant, vararg allowed: BookingDisplayStatus, message: () -> String) =
         requireRule(displayStatus(now) in allowed, BookingErrorCode.INVALID_BOOKING_STATUS, message)
@@ -98,6 +115,13 @@ internal class Booking private constructor(
         val before = mapOf("status" to status.name)
         status = newStatus
         return BookingHistory(id, actor?.id, action, reason?.text, before, mapOf("status" to status.name), occurredAt)
+    }
+
+    /** 종료 시각만 앞당긴다. [originalEndAt]은 그대로 둔다(BR-45). */
+    private fun shorten(action: BookingAction, actor: Actor, reason: ProcessingReason?, now: Instant): BookingHistory {
+        val before = mapOf("endAt" to period.endAt.toString())
+        period = period.endedEarlyAt(now)
+        return BookingHistory(id, actor.id, action, reason?.text, before, mapOf("endAt" to period.endAt.toString()), now)
     }
 
     companion object {

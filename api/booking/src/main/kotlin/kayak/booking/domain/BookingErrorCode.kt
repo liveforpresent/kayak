@@ -23,6 +23,7 @@ internal enum class BookingErrorCode(override val kind: ErrorKind) : ErrorCode {
     CONSECUTIVE_DURATION_EXCEEDED(ErrorKind.RULE_VIOLATION),
     ATTENDEE_COUNT_OUT_OF_RANGE(ErrorKind.RULE_VIOLATION),
     PLACE_IN_MAINTENANCE(ErrorKind.RULE_VIOLATION),
+    END_TIME_UNCHANGED(ErrorKind.RULE_VIOLATION),
     INVALID_SEARCH_PERIOD(ErrorKind.RULE_VIOLATION),
 }
 

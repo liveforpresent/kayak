@@ -98,9 +98,10 @@ class GetPlaceScheduleTest(
     }
 
     @Test
-    fun `BR-04 TC-30 끝난 예약은 실제 종료 시각부터 타인에게 보이지 않는다`() {
+    fun `BR-04 BR-35 TC-30 끝난 예약은 실제 종료 시각부터 타인에게 보이지 않는다`() {
         val id = scenario.addBooking("RM-101", "member2", "10:00~12:00")
-        jdbc.sql("UPDATE booking SET end_at = '2027-01-05T11:00+09:00' WHERE id = :id").param("id", id).update()
+        clock.stopAt("2027-01-05T10:40:00")
+        assertEquals(200, booker.returnEarly(id).status)
 
         clock.stopAt("2027-01-05T10:59:59.999999999")
         assertEquals(listOf("10:00"), startTimes(other.schedule("RM-101")))

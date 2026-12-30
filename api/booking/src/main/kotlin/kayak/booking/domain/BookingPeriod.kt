@@ -16,6 +16,16 @@ internal data class BookingPeriod(val startAt: Instant, val endAt: Instant) {
 
     fun overlaps(other: BookingPeriod): Boolean = startAt < other.endAt && other.startAt < endAt
 
+    /** [now]에 일찍 끝낸 시간. 종료는 가까운 다음 30분 경계이고 시작 후 최소 30분은 유지한다(BR-35). */
+    fun endedEarlyAt(now: Instant): BookingPeriod {
+        val slotSeconds = SLOT_MINUTES * 60
+        // 초 미만을 버린 시각을 올림하므로 경계 정각이면 그 시각이다(BR-10).
+        val nextBoundary = Instant.ofEpochSecond(Math.ceilDiv(now.epochSecond, slotSeconds) * slotSeconds)
+        val newEndAt = maxOf(nextBoundary, startAt.plusSeconds(slotSeconds))
+        requireRule(newEndAt < endAt, BookingErrorCode.END_TIME_UNCHANGED) { "지금 끝내도 종료 시각이 달라지지 않습니다." }
+        return copy(endAt = newEndAt)
+    }
+
     companion object {
         /** 빈 장소를 찾을 시간대. 종료가 시작보다 빠르면 예약 시간의 단위보다 먼저 알린다(BR-05). */
         fun forSearch(startAt: Instant, endAt: Instant): BookingPeriod {

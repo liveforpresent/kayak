@@ -102,6 +102,17 @@ class EndBookingConcurrencyTest(
         assertEquals("CONFIRMED", scenario.booking(id)["status"])
     }
 
+    @Test
+    fun `BR-10 BR-35 BR-36 종료 시각은 예약 잠금을 기다린 뒤의 시각으로 정한다`() {
+        val requests = mapOf("05" to { id: UUID -> booker.returnEarly(id) }, "06" to { id: UUID -> admin.endEarly(id) })
+        for ((day, request) in requests) {
+            val id = scenario.addBooking("RM-101", "member1", "2027-01-${day}T10:00~2027-01-${day}T12:00")
+            clock.stopAt("2027-01-${day}T10:59:59")
+            val response = whileLocked(id, request) { clock.stopAt("2027-01-${day}T11:00:01") }
+            assertEquals("2027-01-${day}T11:30:00+09:00", response.json["endAt"]) { response.body }
+        }
+    }
+
     @RepeatedTest(5)
     fun `BR-36 BR-41 BR-42 두 관리자가 동시에 취소하면 한 명만 성공한다`(output: CapturedOutput) {
         val id = confirmed()
@@ -110,6 +121,19 @@ class EndBookingConcurrencyTest(
 
         assertEquals(listOf<Any?>(null, "VERSION_MISMATCH"), responses.sortedBy { it.status }.map { it.code })
         assertEquals(1, before("CANCEL").size)
+        assertNoLockFailure(output)
+    }
+
+    @RepeatedTest(5)
+    fun `BR-35 BR-36 BR-41 조기 반납과 조기 종료가 동시에 들어오면 하나만 성공한다`(output: CapturedOutput) {
+        val id = confirmed()
+        clock.stopAt("2027-01-05T10:40:00")
+
+        val (returned, ended) = sendTogether(listOf({ booker.returnEarly(id) }, { admin.endEarly(id) }))
+
+        val codes = returned.code to ended.code
+        assertTrue(codes == (null to "VERSION_MISMATCH") || codes == ("END_TIME_UNCHANGED" to null)) { "$codes" }
+        assertEquals(1, before("RETURN_EARLY").size + before("END_EARLY").size)
         assertNoLockFailure(output)
     }
 

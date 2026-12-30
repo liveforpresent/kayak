@@ -5,5 +5,7 @@ internal enum class BookingAction {
     APPROVE,
     REJECT,
     CANCEL,
+    RETURN_EARLY,
+    END_EARLY,
     EXPIRE,
 }

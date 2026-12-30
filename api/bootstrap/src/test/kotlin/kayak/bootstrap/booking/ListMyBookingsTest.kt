@@ -42,7 +42,7 @@ class ListMyBookingsTest(
 
         assertEquals(200, response.status) { response.body }
         assertEquals(mapOf("page" to 0, "size" to 20, "totalCount" to 1), response.json - "bookings")
-        assertEquals(listOf(created + place("RM-102") + ("reason" to null)), bookings(response))
+        assertEquals(listOf(created + place("RM-102") + mapOf("reason" to null, "earlyEnd" to null)), bookings(response))
     }
 
     @Test
@@ -96,19 +96,37 @@ class ListMyBookingsTest(
         assertEquals(0, list("period=$other").json["totalCount"])
     }
 
-    @Test
-    fun `BR-45 TC-36 일찍 끝난 예약은 원래 종료 시각까지 예정 목록에 실제 종료 시각으로 나온다`() {
+    @ParameterizedTest
+    @CsvSource("RETURN_EARLY, ", "END_EARLY, 긴급 점검")
+    fun `BR-35 BR-36 BR-45 TC-36 일찍 끝난 예약은 원래 종료 시각까지 예정 목록에 실제 종료 시각과 이유가 나온다`(
+        earlyEnd: String,
+        reason: String?,
+    ) {
         val id = scenario.addBooking("RM-101", "member1", "10:00~12:00")
-        jdbc.sql("UPDATE booking SET end_at = '2027-01-05T11:00+09:00' WHERE id = '$id'").update()
+        clock.stopAt("2027-01-05T10:40:00")
+        val ended = if (earlyEnd == "END_EARLY") admin().endEarly(id) else member1.returnEarly(id)
+        assertEquals(200, ended.status) { ended.body }
 
         clock.stopAt("2027-01-05T11:59:59")
         val booking = bookings(list()).single()
         assertEquals("2027-01-05T11:00:00+09:00", booking["endAt"])
         assertEquals("ENDED", booking["status"])
+        assertEquals(earlyEnd to reason, booking["earlyEnd"] to booking["reason"])
 
         clock.stopAt("2027-01-05T12:00:00")
         assertEquals(emptyList<Any>(), ids(list()))
         assertEquals(listOf(id), ids(list("period=PAST")))
+    }
+
+    @Test
+    fun `BR-45 서버 시각이 뒤로 가 두 번 끝낸 예약이 있어도 목록을 보여준다`() {
+        val id = scenario.addBooking("RM-101", "member1", "10:00~12:00")
+        clock.stopAt("2027-01-05T11:00:01")
+        assertEquals(200, admin().endEarly(id).status)
+        clock.stopAt("2027-01-05T11:00:00")
+        assertEquals(200, member1.returnEarly(id).status)
+
+        assertEquals("2027-01-05T11:00:00+09:00" to "RETURN_EARLY", bookings(list()).single().let { it["endAt"] to it["earlyEnd"] })
     }
 
     @Test
@@ -123,6 +141,7 @@ class ListMyBookingsTest(
         val all = bookings(list())
         assertEquals(listOf("CANCELLED", "REJECTED", "CANCELLED"), all.map { it["status"] })
         assertEquals(listOf("긴급 점검", "전사 행사와 겹침", null), all.map { it["reason"] })
+        assertEquals(listOf(null, null, null), all.map { it["earlyEnd"] })
 
         clock.stopAt("2027-01-11T11:00:00")
         assertEquals(listOf(rejected, cancelled), ids(list()))

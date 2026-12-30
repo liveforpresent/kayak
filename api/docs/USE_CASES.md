@@ -66,6 +66,7 @@
 - `GET /api/places/{id}/schedule`은 한국 날짜 `startDate`, `endDate`와 관리자만 쓰는 `includeInactive`(거절, 취소, 만료 포함)를 받는다. 예약마다 시간과 예약자 이름을 주고, 예약 ID와 내용, 상태, 버전은 `details`에 담는다. 구성원이 보는 타인의 예약은 `details`가 `null`이다(BR-04).
 - `PUT /api/admin/places/{id}/settings`는 바꾸지 않을 항목도 모두 받는다. `operatingHours`의 `null`은 24시간, `maxBookingMinutes`의 `null`은 제한 없음이므로, 빠뜨린 항목은 `null`로 보지 않고 400으로 거절한다. 저장한 설정과 버전을 응답하며, 값이 모두 같으면 버전이 그대로다(BR-08).
 - `GET /api/admin/places/{id}/history`는 페이지를 나누지 않고 최신순으로 모두 응답한다. 시각이 같으면 나중에 바꾼 것이 앞에 온다. `before`와 `after`에는 바뀐 항목만 있다.
+- `GET /api/admin/places/{id}/affected-bookings`는 `page`와 `size`를 `GET /api/bookings/me`와 같게 받는다. `bookedByMe`가 `true`이면 조회한 관리자의 예약이라 관리자 기능으로 처리할 수 없다(BR-26, BR-36).
 - 관리자 전용 API는 `/api/admin` 아래에 둔다. 장소 일정의 `includeInactive`만 예외다. 권한은 경로가 아니라 application에서 확인한다([ARCHITECTURE.md 8장](ARCHITECTURE.md#8-인증과-인가)).
 - 예약의 상태나 내용을 바꾸는 행위는 `POST /{id}/<행위>`로 쓴다. 장소 설정은 설정 전체를 저장하므로 `PUT`을 쓴다.
 - 버전은 `expectedVersion`이다. 대상과 전달 방식은 [ARCHITECTURE.md 7장](ARCHITECTURE.md#7-화면과-현재-내용의-일치-확인)에 있다.

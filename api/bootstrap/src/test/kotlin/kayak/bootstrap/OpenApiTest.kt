@@ -33,6 +33,9 @@ class OpenApiTest(@LocalServerPort port: Int) {
         assertEquals(setOf("startAt", "endAt"), available.toSet())
         val pending: List<String> = JsonPath.read(docs, "$.paths['/api/admin/bookings/pending'].get.parameters[*].name")
         assertEquals(setOf("page", "size"), pending.toSet())
+        val affected: List<String> =
+            JsonPath.read(docs, "$.paths['/api/admin/places/{id}/affected-bookings'].get.parameters[*].name")
+        assertEquals(setOf("id", "page", "size"), affected.toSet())
         val me: Map<String, Any?> = JsonPath.read(docs, "$.paths['/api/auth/me'].get")
         assertEquals(null, me["parameters"])
     }

@@ -1,4 +1,5 @@
 import { get, handleSignedOut, post, postForm } from './api.js';
+import { approvalsView } from './approvals.js';
 import { button, closeDialogs, el, field, messageBox, whileDisabled } from './dom.js';
 import { myBookingsView } from './my-bookings.js';
 import { placesView } from './places.js';
@@ -12,6 +13,7 @@ let signedIn = false;
 const TABS = [
   { label: '장소 찾기', view: placesView },
   { label: '내 예약', view: myBookingsView },
+  { label: '승인 대기', view: approvalsView, adminOnly: true },
 ];
 
 async function openTab(tab) {

@@ -2,11 +2,17 @@ package kayak.booking.adapter.web
 
 import kayak.booking.adapter.web.dto.ApproveBookingRequest
 import kayak.booking.adapter.web.dto.ApproveBookingResponse
+import kayak.booking.adapter.web.dto.CancelBookingByAdminRequest
+import kayak.booking.adapter.web.dto.CancelBookingByAdminResponse
+import kayak.booking.adapter.web.dto.EndBookingEarlyRequest
+import kayak.booking.adapter.web.dto.EndBookingEarlyResponse
 import kayak.booking.adapter.web.dto.ListPendingBookingsRequest
 import kayak.booking.adapter.web.dto.ListPendingBookingsResponse
 import kayak.booking.adapter.web.dto.RejectBookingRequest
 import kayak.booking.adapter.web.dto.RejectBookingResponse
 import kayak.booking.application.ApproveBookingUseCase
+import kayak.booking.application.CancelBookingByAdminUseCase
+import kayak.booking.application.EndBookingEarlyUseCase
 import kayak.booking.application.ListPendingBookingsUseCase
 import kayak.booking.application.RejectBookingUseCase
 import kayak.member.domain.Actor
@@ -25,6 +31,8 @@ internal class AdminBookingController(
     private val listPendingBookingsUseCase: ListPendingBookingsUseCase,
     private val approveBookingUseCase: ApproveBookingUseCase,
     private val rejectBookingUseCase: RejectBookingUseCase,
+    private val cancelBookingByAdminUseCase: CancelBookingByAdminUseCase,
+    private val endBookingEarlyUseCase: EndBookingEarlyUseCase,
 ) {
     @GetMapping("/pending")
     fun listPendingBookings(
@@ -48,4 +56,20 @@ internal class AdminBookingController(
         @RequestBody request: RejectBookingRequest,
     ): RejectBookingResponse =
         RejectBookingResponse.from(rejectBookingUseCase.execute(request.toCommand(actor, id)))
+
+    @PostMapping("/{id}/cancel")
+    fun cancelBookingByAdmin(
+        actor: Actor,
+        @PathVariable id: String,
+        @RequestBody request: CancelBookingByAdminRequest,
+    ): CancelBookingByAdminResponse =
+        CancelBookingByAdminResponse.from(cancelBookingByAdminUseCase.execute(request.toCommand(actor, id)))
+
+    @PostMapping("/{id}/end-early")
+    fun endBookingEarly(
+        actor: Actor,
+        @PathVariable id: String,
+        @RequestBody request: EndBookingEarlyRequest,
+    ): EndBookingEarlyResponse =
+        EndBookingEarlyResponse.from(endBookingEarlyUseCase.execute(request.toCommand(actor, id)))
 }

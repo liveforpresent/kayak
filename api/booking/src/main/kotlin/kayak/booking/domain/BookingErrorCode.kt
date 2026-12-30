@@ -8,6 +8,7 @@ internal enum class BookingErrorCode(override val kind: ErrorKind) : ErrorCode {
     INVALID_REQUEST(ErrorKind.INVALID),
     QUERY_LIMIT_EXCEEDED(ErrorKind.INVALID),
     ADMIN_REQUIRED(ErrorKind.FORBIDDEN),
+    NOT_BOOKER(ErrorKind.FORBIDDEN),
     OWN_BOOKING_NOT_ALLOWED(ErrorKind.FORBIDDEN),
     BOOKING_NOT_FOUND(ErrorKind.NOT_FOUND),
     PLACE_TIME_OVERLAP(ErrorKind.CONFLICT),
@@ -22,6 +23,7 @@ internal enum class BookingErrorCode(override val kind: ErrorKind) : ErrorCode {
     CONSECUTIVE_DURATION_EXCEEDED(ErrorKind.RULE_VIOLATION),
     ATTENDEE_COUNT_OUT_OF_RANGE(ErrorKind.RULE_VIOLATION),
     PLACE_IN_MAINTENANCE(ErrorKind.RULE_VIOLATION),
+    END_TIME_UNCHANGED(ErrorKind.RULE_VIOLATION),
     INVALID_SEARCH_PERIOD(ErrorKind.RULE_VIOLATION),
 }
 

@@ -19,6 +19,7 @@
 - main에 직접 push하거나 강제 push하지 않는다.
 - 훅을 끄거나 우회하지 않는다. `secret-scan:allow` 주석은 사용자가 승인한 값에만 단다.
 - `../ai-log/PROMPTS.md`의 기존 기록을 고치거나 지우지 않는다.
+- `../ai-log/TOKEN_USAGE.md`는 훅이 만들므로 직접 수정하지 않는다.
 
 ## 완료 기준
 
@@ -81,3 +82,4 @@
 - Claude Code 세션은 항상 저장소 루트에서 연다. `api`나 `web`에서 열면 훅과 권한이 적용되지 않는다.
 - 클론한 뒤 한 번 실행한다: `git config core.hooksPath .claude/hooks`
 - 훅 실행에는 Node.js가 필요하다.
+- 제출 전에 토큰 사용량 전체 집계를 실행한다: `node .claude/hooks/log-usage.mjs --all`

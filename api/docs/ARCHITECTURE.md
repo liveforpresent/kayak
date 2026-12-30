@@ -339,7 +339,7 @@ sequenceDiagram
 | `kotlin-jpa` | 2.4.21 | 2.3.20부터 all-open 자동 적용 | [Kotlin 2.3.20](https://kotlinlang.org/docs/whatsnew2320.html) |
 | Spring Framework / Security | 7.1.1 / 7.2.1 | Boot 관리 버전 | Boot 4.2.1 BOM |
 | Hibernate | 7.4.18.Final | Boot 관리 버전 | Boot 4.2.1 BOM |
-| Jackson | 3.1.9 | Boot 관리 버전 | Boot 4.2.1 BOM |
+| Jackson | 3.2.3 | Boot 관리 버전은 3.1.9지만 springdoc이 쓰는 `swagger-core`가 올린다 | `gradlew :bootstrap:dependencyInsight --configuration runtimeClasspath --dependency jackson-databind` |
 | PostgreSQL | 18.7 | Flyway 검증 버전 9.2, 18 | [Docker 이미지](https://hub.docker.com/_/postgres), [Flyway](https://documentation.red-gate.com/fd/postgresql-database-277579325.html) |
 | PostgreSQL JDBC | 42.7.15 | Boot 관리 버전 | Boot 4.2.1 BOM |
 | Flyway | 12.11.0 | `flyway-database-postgresql` 모듈 필요 | Boot 4.2.1 BOM, Flyway 문서 |

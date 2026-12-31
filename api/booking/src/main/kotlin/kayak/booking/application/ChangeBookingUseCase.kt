@@ -9,6 +9,7 @@ import kayak.booking.domain.BookingChange
 import kayak.booking.domain.BookingContent
 import kayak.booking.domain.maxMinutes
 import kayak.booking.domain.requireSameVersion
+import kayak.common.LimitedConcurrency
 import kayak.member.application.MemberLockService
 import kayak.place.application.PlaceLockService
 import org.springframework.stereotype.Service
@@ -25,6 +26,7 @@ internal class ChangeBookingUseCase(
     private val bookings: BookingRepository,
     private val clock: Clock,
 ) {
+    @LimitedConcurrency
     @Transactional
     fun execute(command: ChangeBookingCommand): ChangeBookingResult {
         val content = BookingContent.of(command.title, command.purpose)

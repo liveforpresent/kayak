@@ -25,6 +25,7 @@ private const val ADAPTER = "kayak.*.adapter.."
 private const val PERSISTENCE = "kayak.*.adapter.persistence.."
 private const val WEB_DTO = "kayak.*.adapter.web.dto.."
 private const val SPRING_SECURITY = "org.springframework.security.."
+private const val LIMITED_CONCURRENCY = "kayak.common.LimitedConcurrency"
 
 private const val ENTITY = "jakarta.persistence.Entity"
 private const val GENERATED_VALUE = "jakarta.persistence.GeneratedValue"
@@ -320,6 +321,20 @@ val uuidsAreGeneratedOnlyInCommon: ArchRule =
         },
     )
 
+val placeLockingUseCasesAreLimited: ArchRule =
+    classes().that(
+        describe("장소를 잠그는 유스케이스다") { type ->
+            type.simpleName.endsWith("UseCase") && type.accessesFromSelf.any { it.target.locksPlace() }
+        },
+    ).should(
+        satisfy("execute에 @LimitedConcurrency를 붙인다") { useCase ->
+            useCase.methods
+                .filter { it.isPublicInKotlin() && it.name.withoutMangling() == "execute" }
+                .filterNot { it.isAnnotatedWith(LIMITED_CONCURRENCY) }
+                .map { "${it.fullName}에 @LimitedConcurrency가 없다" }
+        },
+    )
+
 private val SETTER = Regex("set[^a-z].*")
 
 private fun JavaClass.isIn(packageIdentifier: String): Boolean = resideInAPackage(packageIdentifier).test(this)
@@ -342,6 +357,12 @@ private fun JavaClass.expectedPackageByName(): String? = when {
     simpleName.endsWithAny(USE_CASE_DATA_SUFFIXES) -> USE_CASE_DTO
     simpleName.endsWithAny(WEB_DATA_SUFFIXES) -> WEB_DTO
     else -> null
+}
+
+private fun AccessTarget.locksPlace(): Boolean = when (owner.name) {
+    "kayak.place.application.PlaceLockService" -> true
+    "kayak.place.application.port.PlaceRepository" -> name.withoutMangling().startsWith("lock")
+    else -> false
 }
 
 private fun AccessTarget.readsSystemTime(): Boolean = when {

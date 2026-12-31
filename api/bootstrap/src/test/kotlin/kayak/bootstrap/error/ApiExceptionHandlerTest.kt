@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.http.MediaType
+import org.springframework.resilience.InvocationRejectedException
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
@@ -54,6 +55,15 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    fun `동시 처리 한도를 넘어 거절되면 TEMPORARILY_UNAVAILABLE로 응답한다`() {
+        val body = mvc.get("/rejected").andExpect {
+            status { isServiceUnavailable() }
+            jsonPath("$.code") { value("TEMPORARILY_UNAVAILABLE") }
+        }.andReturn().response.contentAsString
+        check("내부 내용" !in body) { body }
+    }
+
+    @Test
     fun `Spring이 던지는 500도 INTERNAL_ERROR로 응답한다`() {
         val body = mvc.get("/missing-variable").andExpect {
             status { isInternalServerError() }
@@ -91,6 +101,9 @@ class ApiExceptionHandlerTest {
 
         @GetMapping("/unexpected")
         fun unexpected(): Unit = error("내부 내용")
+
+        @GetMapping("/rejected")
+        fun rejected(): Unit = throw InvocationRejectedException("내부 내용", this)
 
         // 경로에 없는 변수를 요구해 Spring이 MissingPathVariableException(500)을 던지게 한다.
         @GetMapping("/missing-variable")

@@ -9,6 +9,7 @@ spring:
     hikari:
       transaction-isolation: TRANSACTION_READ_COMMITTED
       connection-init-sql: SET lock_timeout = '3s'
+      maximum-pool-size: 10
   jackson:
     # 6.5를 6으로, "6"을 6으로 고쳐 받지 않는다.
     deserialization:
@@ -19,6 +20,12 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+
+# 장소를 잠그는 요청(신청, 변경, 승인, 장소 설정 변경)이 함께 쓰는 한도. 한 장소에 몰려도 다른 요청이 쓸
+# DB 연결이 남도록 maximum-pool-size보다 작게 둔다. max-wait 안에 차례가 오지 않으면 503이다.
+limited-concurrency:
+  limit: 6
+  max-wait: 3s
 
 # 실행 폴더 기준의 경로. compose가 저장소의 data 폴더를 연결한다.
 places-file: data/places.json

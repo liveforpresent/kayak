@@ -5,6 +5,7 @@ import kayak.booking.application.dto.ApproveBookingResult
 import kayak.booking.application.port.BookingRepository
 import kayak.booking.application.port.isStill
 import kayak.booking.domain.requireSameVersion
+import kayak.common.LimitedConcurrency
 import kayak.place.application.PlaceLockService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -18,6 +19,7 @@ internal class ApproveBookingUseCase(
     private val bookings: BookingRepository,
     private val clock: Clock,
 ) {
+    @LimitedConcurrency
     @Transactional
     fun execute(command: ApproveBookingCommand): ApproveBookingResult {
         command.actor.requireAdmin()

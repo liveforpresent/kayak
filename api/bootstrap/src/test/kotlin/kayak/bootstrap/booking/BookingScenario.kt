@@ -69,7 +69,8 @@ class BookingScenario(private val jdbc: JdbcClient, private val dataSource: Data
         }
     }
 
-    private fun lockWaits(): Int = jdbc.sql(
+    /** 잠금을 기다리는 DB 연결의 수 */
+    fun lockWaits(): Int = jdbc.sql(
         "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
     ).query(Int::class.java).single()
 }

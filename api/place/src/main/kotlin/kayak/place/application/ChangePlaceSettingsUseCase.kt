@@ -1,5 +1,6 @@
 package kayak.place.application
 
+import kayak.common.LimitedConcurrency
 import kayak.place.application.dto.ChangePlaceSettingsCommand
 import kayak.place.application.dto.ChangePlaceSettingsResult
 import kayak.place.application.port.PlaceRepository
@@ -15,6 +16,7 @@ import java.time.temporal.ChronoUnit
 /** 장소 설정 변경(UC-20). 이미 있는 예약은 바꾸지 않는다(BR-09). */
 @Service
 internal class ChangePlaceSettingsUseCase(private val places: PlaceRepository, private val clock: Clock) {
+    @LimitedConcurrency
     @Transactional
     fun execute(command: ChangePlaceSettingsCommand): ChangePlaceSettingsResult {
         command.actor.requireAdmin()

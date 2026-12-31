@@ -189,6 +189,22 @@ class CreateBookingTest(
     }
 
     @Test
+    fun `BR-12 BR-21 TC-40 저장된 신청을 다시 보내면 본인 예약이 있다고 알린다`() {
+        assertEquals(201, member1.book("RM-101", "10:00~11:00").status)
+
+        val again = member1.book("RM-101", "10:00~11:00")
+
+        val expected = mapOf(
+            "title" to "Conflict", "status" to 409, "code" to "BOOKER_TIME_OVERLAP",
+            "detail" to "같은 시간에 내 예약이 이미 있습니다. '내 예약'에서 확인해 주세요.",
+        )
+        assertEquals(expected, again.json)
+        assertEquals(1, scenario.bookings().size)
+        val member2 = ApiClient(port).apply { login("member2") }
+        assertEquals("PLACE_TIME_OVERLAP", member2.book("RM-101", "10:00~11:00").code)
+    }
+
+    @Test
     fun `BR-12 BR-17 BR-21 TC-06 전날 시작한 예약과도 비교한다`() {
         scenario.addPlace("T-24")
         val overnight = "2027-01-05T23:00~2027-01-06T01:00"

@@ -76,8 +76,9 @@ internal class BookingRules(private val terms: BookingTerms, now: Instant) {
         checkAttendeeCount(attendeeCount)
 
         val active = others.filter { it.occupiesTime(now) }
-        checkPlaceOverlap(period, placeId, active)
+        // 같은 장소의 본인 예약과 겹친 것을 다른 사람에게 뺏긴 것으로 알리지 않도록 본인 예약을 먼저 본다.
         checkBookerOverlap(period, bookerId, active)
+        checkPlaceOverlap(period, placeId, active)
         checkConsecutiveDuration(period, active.filter { it.placeId == placeId && it.bookerId == bookerId })
     }
 
@@ -165,4 +166,4 @@ internal class BookingRules(private val terms: BookingTerms, now: Instant) {
 }
 
 internal const val PLACE_OVERLAP_MESSAGE = "이미 예약된 시간과 겹칩니다."
-internal const val BOOKER_OVERLAP_MESSAGE = "같은 시간에 다른 예약이 있습니다."
+internal const val BOOKER_OVERLAP_MESSAGE = "같은 시간에 내 예약이 이미 있습니다. '내 예약'에서 확인해 주세요."

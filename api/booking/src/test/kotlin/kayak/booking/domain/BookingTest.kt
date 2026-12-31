@@ -184,6 +184,16 @@ class BookingTest {
     }
 
     @Test
+    fun `BR-12 BR-21 같은 장소라도 본인 예약과 겹치면 본인 예약이 있다고 알린다`() {
+        for (status in listOf(BookingStatus.PENDING, BookingStatus.CONFIRMED)) {
+            val own = stored(period("10:00~11:00"), status = status)
+            assertRejected(BOOKER_TIME_OVERLAP) { create(period("10:00~11:00"), others = listOf(own)) }
+            val adjacent = stored(period("11:00~12:00"), bookerId = OTHER_BOOKER)
+            assertRejected(BOOKER_TIME_OVERLAP) { create(period("10:30~11:30"), others = listOf(adjacent, own)) }
+        }
+    }
+
+    @Test
     fun `BR-21 다른 사람이 다른 장소를 쓰는 것은 상관없다`() {
         create(period("10:00~11:00"), others = listOf(stored(period("10:00~11:00"), OTHER_PLACE, OTHER_BOOKER)))
     }
@@ -292,7 +302,7 @@ class BookingTest {
     fun `BR-11~BR-22 여러 규칙을 어기면 정한 순서에서 앞선 이유를 알린다`() {
         val now = at("2027-01-05T10:05")
         val strict = BookingTerms(1, OperatingHours(540, 600), 30, requiresApproval = false, inMaintenance = false)
-        val others = listOf(stored(period("08:00~13:00")), stored(period("08:00~13:00"), OTHER_PLACE))
+        val others = listOf(stored(period("08:00~13:00"), bookerId = OTHER_BOOKER), stored(period("08:00~13:00"), OTHER_PLACE))
         fun rejected(code: BookingErrorCode, time: String, terms: BookingTerms, count: Int = 9) =
             assertRejected(code) { create(period(time), terms, count, now, others) }
 
@@ -301,10 +311,10 @@ class BookingTest {
         rejected(OUTSIDE_OPERATING_HOURS, "10:30~11:30", strict)
         rejected(MAX_DURATION_EXCEEDED, "10:30~11:30", strict.copy(operatingHours = null))
         rejected(ATTENDEE_COUNT_OUT_OF_RANGE, "10:30~11:00", strict.copy(operatingHours = null))
-        rejected(PLACE_TIME_OVERLAP, "10:30~11:00", strict.copy(operatingHours = null), 1)
-        assertRejected(BOOKER_TIME_OVERLAP) {
-            val adjacentAndElsewhere = listOf(stored(period("10:00~10:30")), others[1])
-            create(period("10:30~11:00"), strict.copy(operatingHours = null), 1, now, adjacentAndElsewhere)
+        rejected(BOOKER_TIME_OVERLAP, "10:30~11:00", strict.copy(operatingHours = null), 1)
+        assertRejected(PLACE_TIME_OVERLAP) {
+            val ownAdjacent = stored(period("10:00~10:30"))
+            create(period("10:30~11:00"), strict.copy(operatingHours = null), 1, now, listOf(ownAdjacent, others[0]))
         }
     }
 }

@@ -10,6 +10,10 @@ spring:
       transaction-isolation: TRANSACTION_READ_COMMITTED
       connection-init-sql: SET lock_timeout = '3s'
       maximum-pool-size: 10
+      # 잠금 대기 제한(3초)이 끝나 돌아오는 연결을 받도록 그보다 길게 둔다. 단위는 ms다(docs/adr/0014_DB_CONNECTION_POOL.md).
+      connection-timeout: 4000
+      # HikariCP는 connection-timeout보다 짧게 두라고 한다.
+      validation-timeout: 2000
   jackson:
     # 6.5를 6으로, "6"을 6으로 고쳐 받지 않는다.
     deserialization:

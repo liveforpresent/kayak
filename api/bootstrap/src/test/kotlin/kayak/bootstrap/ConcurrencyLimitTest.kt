@@ -61,7 +61,7 @@ class ConcurrencyLimitTest(
     fun `INF-08 기다리는 동안 자리가 나면 실행된다`() {
         lateinit var waiting: CompletableFuture<Void>
         occupyAll {
-            waiting = CompletableFuture.runAsync { first.execute {} }
+            waiting = runInNewThread { first.execute {} }
         }
 
         waiting.get(5, TimeUnit.SECONDS)
@@ -87,8 +87,8 @@ class ConcurrencyLimitTest(
             check(release.await(10, TimeUnit.SECONDS)) { "자리를 돌려주라는 신호가 오지 않았다" }
         }
         val running = listOf(
-            CompletableFuture.runAsync { first.execute(hold) },
-            CompletableFuture.runAsync { second.execute(hold) },
+            runInNewThread { first.execute(hold) },
+            runInNewThread { second.execute(hold) },
         )
         try {
             check(entered.await(5, TimeUnit.SECONDS)) { "두 서비스가 자리를 차지하지 못했다" }
@@ -98,6 +98,10 @@ class ConcurrencyLimitTest(
         }
         running.forEach { it.get(5, TimeUnit.SECONDS) }
     }
+
+    /** 공용 스레드 풀은 CPU가 적으면 스레드가 하나뿐이라, 앞선 작업이 기다리는 동안 다음 작업을 시작하지 못한다. */
+    private fun runInNewThread(action: () -> Unit): CompletableFuture<Void> =
+        CompletableFuture.runAsync(action) { Thread.ofVirtual().start(it) }
 
     open class FirstService {
         @LimitedConcurrency

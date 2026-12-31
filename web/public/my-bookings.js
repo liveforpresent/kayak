@@ -1,4 +1,4 @@
-import { get, post } from './api.js';
+import { get, post, saveBooking } from './api.js';
 import { bookingFields, bookingRequest } from './booking-form.js';
 import { button, el, field, latestOnly, messageBox, openDialog, options, pager } from './dom.js';
 import { outcomeOf, savedMessage, statusLabel } from './labels.js';
@@ -118,10 +118,12 @@ function openChangeDialog(booking, places, onDone, onOutdated) {
     action: async () => {
       try {
         const body = { ...bookingRequest(fields.value()), expectedVersion: version, reapprovalConfirmed: confirmed.checked };
-        const changed = await post(`/api/bookings/${booking.id}/change`, body);
+        const changed = await saveBooking(`/api/bookings/${booking.id}/change`, body);
         await onDone(savedMessage('변경', changed.status));
       } catch (error) {
         askConfirmation(error.code === 'REAPPROVAL_NOT_CONFIRMED');
+        // 저장됐는지 확인하라고 안내하므로 창 뒤의 목록을 최신으로 맞춘다.
+        if (error.status === 0) await onOutdated();
         if (error.code === 'VERSION_MISMATCH') {
           const current = await get(`/api/bookings/${booking.id}`);
           version = current.version;

@@ -1,4 +1,4 @@
-import { get, post } from './api.js';
+import { get, saveBooking } from './api.js';
 import { bookingFields, bookingRequest, periodFields } from './booking-form.js';
 import { button, el, field, latestOnly, messageBox, options, whileDisabled } from './dom.js';
 import { placeFacts, savedMessage, statusLabel } from './labels.js';
@@ -93,7 +93,7 @@ function placeDetail(place, period, attendeeCount) {
     message.clear();
     const values = fields.value();
     try {
-      const booking = await whileDisabled([submit], () => post('/api/bookings', bookingRequest(values)));
+      const booking = await whileDisabled([submit], () => saveBooking('/api/bookings', bookingRequest(values)));
       message.info(savedMessage('신청', booking.status));
       date.value = values.period.startDate;
     } catch (error) {

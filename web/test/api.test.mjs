@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { ApiError, csrfTokenIn, get, handleSignedOut, messageOf, post, postForm, queryOf } from '../public/api.js';
+import { ApiError, csrfTokenIn, get, handleSignedOut, messageOf, post, postForm, queryOf, saveBooking } from '../public/api.js';
 
 let requests;
 let responses;
@@ -82,4 +82,40 @@ test('서버에 연결하지 못하면 이유를 알린다', async () => {
   globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
 
   await assert.rejects(get('/api/places'), (error) => error instanceof ApiError && /연결할 수 없습니다/.test(error.message));
+});
+
+test('신청이나 변경의 응답을 받지 못하면 다시 시도하기 전에 내 예약을 확인하게 한다', async () => {
+  const unconfirmed = { status: 0, message: "응답을 받지 못했습니다. 이미 저장됐을 수 있으니 '내 예약'에서 먼저 확인해 주세요." };
+  // 저장한 뒤 본문이 끊긴 201도 결과를 알 수 없다.
+  responses = [{ status: 502 }, { status: 504 }, { status: 201 }];
+
+  for (let count = responses.length; count > 0; count -= 1) await assert.rejects(saveBooking('/api/bookings', {}), unconfirmed);
+
+  globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(saveBooking('/api/bookings', {}), unconfirmed);
+});
+
+test('신청의 응답을 받았으면 결과나 거절한 이유를 그대로 알린다', async () => {
+  responses = [
+    { status: 201, body: { status: 'CONFIRMED' } },
+    { status: 409, body: { code: 'PLACE_TIME_OVERLAP', detail: '이미 예약된 시간과 겹칩니다.' } },
+    { status: 503, body: { code: 'TEMPORARILY_UNAVAILABLE', detail: '요청이 몰려 처리하지 못했습니다.' } },
+  ];
+
+  assert.deepEqual(await saveBooking('/api/bookings', { title: '회의' }), { status: 'CONFIRMED' });
+  assert.equal(requests[0].headers['X-XSRF-TOKEN'], 'token');
+  assert.equal(requests[0].body, '{"title":"회의"}');
+  await assert.rejects(saveBooking('/api/bookings', {}), { code: 'PLACE_TIME_OVERLAP', message: '이미 예약된 시간과 겹칩니다.' });
+  await assert.rejects(saveBooking('/api/bookings', {}), { status: 503, message: '요청이 몰려 처리하지 못했습니다.' });
+});
+
+test('신청을 보내기 전이거나 조회, 로그인이면 연결 실패로 알린다', async () => {
+  globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  const disconnected = { message: '서버에 연결할 수 없습니다. 잠시 뒤 다시 시도해 주세요.' };
+
+  await assert.rejects(get('/api/places'), disconnected);
+  await assert.rejects(postForm('/api/auth/login', {}), disconnected);
+  // CSRF 토큰을 받지 못해 신청은 보내지 않았다.
+  document.cookie = '';
+  await assert.rejects(saveBooking('/api/bookings', {}), disconnected);
 });

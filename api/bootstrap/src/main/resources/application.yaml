@@ -20,6 +20,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  threads:
+    virtual:
+      # 한도에서 기다리는 요청이 서버의 요청 스레드(기본 200개)를 모두 차지하지 않게 한다.
+      enabled: true
 
 # 장소를 잠그는 요청(신청, 변경, 승인, 장소 설정 변경)이 함께 쓰는 한도. 한 장소에 몰려도 다른 요청이 쓸
 # DB 연결이 남도록 maximum-pool-size보다 작게 둔다. max-wait 안에 차례가 오지 않으면 503이다.

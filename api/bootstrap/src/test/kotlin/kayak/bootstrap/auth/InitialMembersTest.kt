@@ -7,6 +7,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.SmartInitializingSingleton
@@ -16,6 +17,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 
 @IntegrationTest
@@ -59,6 +61,24 @@ class InitialMembersTest(
         // 실패 메시지로도 값이 나가지 않도록 참과 거짓만 비교한다.
         assertFalse(hashes.any { TestAccounts.password in it })
         assertFalse((hashes + TestAccounts.password).any { it in output.all })
+    }
+
+    /** 로그인이 몰려도 다른 요청이 쓸 CPU를 남긴다(docs/adr/0005_AUTHENTICATION.md). 해시가 드러나지 않도록 참과 거짓만 비교한다. */
+    @Test
+    fun `BR-01 비밀번호 해시의 비용은 최소다`() {
+        jdbc.sql("DELETE FROM member").update()
+        initialMembers.afterSingletonsInstantiated()
+
+        assertTrue(accounts().values.all { it.getValue("password_hash").toString().startsWith("{bcrypt}\$2a\$04\$") })
+    }
+
+    @Test
+    fun `BR-01 비용이 더 큰 해시로 저장된 계정도 로그인한다`() {
+        val hash = "{bcrypt}" + BCryptPasswordEncoder(10).encode(TestAccounts.password)
+        jdbc.sql("UPDATE member SET password_hash = :hash WHERE login_id = 'member1'").param("hash", hash).update()
+
+        assertEquals(204, ApiClient(port).login("member1").status)
+        assertEquals(401, ApiClient(port).login("member1", TestAccounts.password + "x").status)
     }
 
     @Test

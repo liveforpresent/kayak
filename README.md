@@ -49,6 +49,12 @@ docker compose up -d --wait --build
 docker compose exec api cat secrets/account-password
 ```
 
+### 로그인 방식의 전제
+
+로그인은 기본적인 ID와 비밀번호 방식이다. 외부 서비스에 의존하지 않는다는 조건([REQ-14](docs/REQUIREMENTS.md#실행-환경과-품질))에 따라 시스템 안에서 처리한다.
+
+실제 카카오뱅크에서 사용한다면 별도 인증 서버를 둔 SSO로 로그인할 것으로 예상한다. 그래서 로그인은 최소한으로 구현하고 예약 규칙과 동시 요청 처리에 집중했다. SSO로 바꿀 때 달라지는 범위는 [ADR 0005](docs/adr/0005_AUTHENTICATION.md#운영에서-예상하는-방식)에 있다.
+
 ## 5분 만에 둘러보기
 
 `RM-102`는 관리자의 승인이 필요하고, `RM-101`은 신청하면 바로 확정된다.

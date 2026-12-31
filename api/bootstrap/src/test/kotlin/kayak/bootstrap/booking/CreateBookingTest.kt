@@ -221,6 +221,22 @@ class CreateBookingTest(
         assertEquals(201, member1.book("RM-101", "12:30~13:00").status)
     }
 
+    @Test
+    fun `BR-20 앞뒤로 최대 시간만큼 떨어진 곳에 닿는 예약은 끊기면 빼고 이어지면 합산한다`() {
+        scenario.addPlace("T-20", maxBookingMinutes = 60)
+        listOf("08:00~09:00", "12:00~13:00").forEach { scenario.addBooking("T-20", "member1", it) }
+        assertEquals(201, member1.book("T-20", "10:00~11:00").status)
+
+        listOf("15:00~16:00", "16:00~17:00").forEach { scenario.addBooking("T-20", "member1", it) }
+        assertEquals("CONSECUTIVE_DURATION_EXCEEDED", member1.book("T-20", "17:00~17:30").code)
+        assertEquals("CONSECUTIVE_DURATION_EXCEEDED", member1.book("T-20", "14:30~15:00").code)
+
+        // 최대 시간을 줄이기 전에 만든 예약은 지금의 최대 시간보다 길 수 있다.
+        scenario.addBooking("T-20", "member1", "19:00~21:00")
+        assertEquals("CONSECUTIVE_DURATION_EXCEEDED", member1.book("T-20", "21:00~21:30").code)
+        assertEquals("CONSECUTIVE_DURATION_EXCEEDED", member1.book("T-20", "18:30~19:00").code)
+    }
+
     @ParameterizedTest
     @CsvSource("RM-102, member2", "RM-101, member1")
     fun `BR-27 BR-40 TC-13 INF-06 시작 시각이 지난 승인 대기를 먼저 만료하고 새 예약을 저장한다`(placeId: String, loginId: String) {

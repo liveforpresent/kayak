@@ -212,6 +212,7 @@ CHECK (end_at <= original_end_at)
 - 조기 반납과 조기 종료의 구분과 사유는 이력에서 읽는다([ADR 0010](../../docs/adr/0010_HISTORY_STORAGE.md)).
 - 상태와 역할은 `text`와 `CHECK`로 저장한다. 이용 중과 종료는 저장하지 않고 계산한다(BR-39).
 - 계정, 예약, 이력의 ID는 저장하기 전에 애플리케이션이 UUIDv7로 만든다([ADR 0012](../../docs/adr/0012_APPLICATION_GENERATED_ID.md)). 만료 정리와 승인 대기 목록을 위해 `(status, start_at)` 인덱스를, "내 예약"을 위해 `(booker_id, start_at, id)` 인덱스를 둔다.
+- 장소와 시간으로 승인 대기와 확정을 찾는 조회는 따로 인덱스를 두지 않고 겹침 제약의 인덱스를 쓴다. 이유와 측정값은 [성능 개선 기록 0001](performance/0001_BOOKING_TIME_RANGE_QUERY.md)에 있다.
 
 ## 5. 예약 흐름
 

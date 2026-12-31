@@ -68,7 +68,7 @@
 | BR-38 | ○ | ○ | ○ | | TC-18, TC-26 |
 | BR-39 | ○ | ○ | ○ | | TC-02, TC-03, TC-16, TC-30, TC-35 |
 | BR-40 | ○ | ○ | ○ | | TC-12, TC-13, TC-16, TC-27, TC-35, TC-36 |
-| BR-41 | | ○ | ○ | | TC-01, TC-02, TC-03, TC-04, TC-11, TC-12, TC-14, TC-15, TC-17, TC-18, TC-19 |
+| BR-41 | | ○ | ○ | | TC-01, TC-02, TC-03, TC-04, TC-11, TC-12, TC-14, TC-15, TC-17, TC-18, TC-19, TC-39 |
 | BR-42 | | ○ | ○ | | TC-03, TC-15, TC-25, TC-31, TC-38 |
 | BR-43 | | ○ | | | TC-27, TC-38 |
 | BR-44 | ○ | ○ | | | TC-27, TC-32, TC-33, TC-34 |
@@ -110,6 +110,7 @@
 | ARCH-26 | Spring Security는 member의 `adapter.security`와 `adapter.startup`, bootstrap의 공통 오류 처리(`error`)에서만 참조한다 | `BookingController`가 `SecurityContextHolder`를 읽는다 |
 | ARCH-27 | `@GeneratedValue`를 쓰지 않는다 | `BookingHistoryJpaEntity`의 ID에 `@GeneratedValue`를 붙인다 |
 | ARCH-28 | `Uuid.random()`, `Uuid.generateV4()`, `Uuid.generateV7()`, `Uuid.generateV7NonMonotonicAt()`, `java.util.UUID.randomUUID()`는 common의 `GenerateUuid.kt`에서만 부른다. 테스트 코드는 검사하지 않는다 | `BookingId.generate()`에서 `Uuid.random()`을 부른다 |
+| ARCH-29 | 장소를 잠그는 유스케이스의 `execute`에 `@LimitedConcurrency`가 있다([이유](../../docs/adr/0013_LIMITED_CONCURRENCY.md)) | `CreateBookingUseCase`에서 `@LimitedConcurrency`를 지운다 |
 
 - ARCH-10~25, 27, 28의 규칙은 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)가, ARCH-26은 [ARCHITECTURE.md 2장](ARCHITECTURE.md#2-모듈과-패키지)이 원본이다.
 - 규칙마다 위의 방법으로 위반해 **그 검사가 실제로 실패하는지** 확인한다. 확인용 코드는 커밋하지 않고, 결과는 PR의 "테스트"에 적는다.
@@ -130,6 +131,7 @@
 | INF-05 | CSRF 토큰 없이 로그인, 신청, 로그아웃하면 403이다. 로그인 뒤 받은 새 토큰으로는 성공한다. 세션 쿠키는 `HttpOnly`와 `SameSite=Lax`다 | 통합 |
 | INF-06 | 조회한 엔티티에 `apply()`로 값을 반영해 저장하면 INSERT 없이 같은 행이 수정되고, 버전은 읽은 값에서 1만 오른다. `toDomain()`으로 바꾼 애그리거트의 버전은 저장된 값과 같다 | 통합 |
 | INF-07 | 신청의 주변 예약, 장소 일정, 점검 영향 예약이 겹침 제약의 인덱스에서 시간까지 찾는다. 실행된 SQL의 실행 계획으로 확인한다([이유](performance/0001_BOOKING_TIME_RANGE_QUERY.md)) | 통합 |
+| INF-08 | 동시 처리 한도를 표시한 함수들이 함께 쓴다. 넘친 요청은 트랜잭션을 시작하지 않고 거절되고, 실패한 요청도 자리를 돌려준다 | 통합(DB 없음) |
 
 ADR 0003의 핵심 시나리오는 TC-01, TC-04, TC-11~TC-14로 다시 확인한다.
 
@@ -254,6 +256,14 @@ ADR 0003의 핵심 시나리오는 TC-01, TC-04, TC-11~TC-14로 다시 확인한
 - **상황:** 갑의 RM-101 2027-01-05 10:00~11:00이 확정이다. 이 예약을 14:00~15:00으로 바꾸는 요청과 RM-301의 14:00~15:00 신청이 동시에 들어온다.
 - **기대 결과:** 한 건만 성공한다. 변경이 실패하면 10:00~11:00이 유지된다.
 - **채택 이유:** 신청에만 예약자 잠금을 걸면 둘 다 사전 검사를 통과한다.
+
+#### TC-39 한 장소에 신청이 밀린 동안의 조회
+
+- **관련 규칙:** BR-41
+- **종류:** 동시성
+- **상황:** 다른 트랜잭션이 RM-101을 잠근 동안 갑이 RM-101의 같은 시간을 20번 동시에 신청한다. 신청이 밀려 있을 때 을이 장소 탐색과 내 예약을 요청한다.
+- **기대 결과:** 조회는 신청이 밀려 있는 동안 200으로 응답하고, DB에서 잠금을 기다리는 신청은 6건을 넘지 않는다. 잠금이 풀리면 신청은 한 건만 성공하고 나머지는 409다.
+- **채택 이유:** 결과의 정확성만 확인하면 기다리는 신청이 DB 연결을 모두 차지해 상관없는 조회까지 멈추는 것을 찾지 못한다(ADR 0013).
 
 ### 시각과 날짜
 

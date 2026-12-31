@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import org.springframework.resilience.InvocationRejectedException
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.authentication.InsufficientAuthenticationException
 import org.springframework.security.web.csrf.CsrfException
@@ -42,7 +43,14 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler(PessimisticLockingFailureException::class)
     fun handleLockFailure(exception: PessimisticLockingFailureException): ProblemDetail {
         log.error("잠금을 얻지 못함", exception)
-        return problem(HttpStatus.SERVICE_UNAVAILABLE, "TEMPORARILY_UNAVAILABLE", "요청이 몰려 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
+        return temporarilyUnavailable()
+    }
+
+    /** 동시 처리 한도 초과. 몰릴 때 한꺼번에 생기고 원인이 분명하므로 스택 없이 남긴다(docs/adr/0013_LIMITED_CONCURRENCY.md). */
+    @ExceptionHandler(InvocationRejectedException::class)
+    fun handleConcurrencyLimit(exception: InvocationRejectedException): ProblemDetail {
+        log.warn("동시 처리 한도를 넘어 거절함: {}", exception.message)
+        return temporarilyUnavailable()
     }
 
     @ExceptionHandler(Exception::class)
@@ -68,6 +76,9 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         }
         return response
     }
+
+    private fun temporarilyUnavailable(): ProblemDetail =
+        problem(HttpStatus.SERVICE_UNAVAILABLE, "TEMPORARILY_UNAVAILABLE", "요청이 몰려 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
 
     private fun problem(status: HttpStatus, code: String, detail: String): ProblemDetail =
         ProblemDetail.forStatusAndDetail(status, detail).apply { setProperty("code", code) }

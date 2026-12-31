@@ -140,6 +140,10 @@ class ArchitectureTest {
     fun `ARCH-28 UUID는 common의 생성 함수에서만 만든다`(classes: JavaClasses) =
         verify("ARCH-28", uuidsAreGeneratedOnlyInCommon, classes)
 
+    @ArchTest
+    fun `ARCH-29 장소를 잠그는 유스케이스는 동시 처리 수를 제한한다`(classes: JavaClasses) =
+        verify("ARCH-29", placeLockingUseCasesAreLimited, classes)
+
     private fun verify(id: String, rule: ArchRule, classes: JavaClasses) {
         if (id !in RULES_WITHOUT_TARGET) {
             rule.check(classes)

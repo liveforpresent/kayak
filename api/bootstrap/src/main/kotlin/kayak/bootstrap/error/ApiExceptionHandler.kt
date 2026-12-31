@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
+import java.sql.SQLException
+import java.sql.SQLTransientConnectionException
 
 /** 오류를 ProblemDetail로 바꾸고 `code`를 넣는다. 코드 목록과 예외는 api/docs/USE_CASES.md 3장에 있다. */
 @RestControllerAdvice
@@ -53,10 +55,12 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         return temporarilyUnavailable()
     }
 
+    /** DB 오류는 JDBC, JPA, 로그인마다 다른 예외로 감싸여 오므로 원인까지 보고 503과 500을 나눈다. */
     @ExceptionHandler(Exception::class)
-    fun handleUnexpected(exception: Exception): ProblemDetail {
-        log.error("예상하지 못한 오류", exception)
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "요청을 처리하지 못했습니다.")
+    fun handleOther(exception: Exception): ProblemDetail {
+        if (generateSequence<Throwable>(exception) { it.cause }.none(::isDatabaseUnavailable)) return unexpected(exception)
+        log.error("DB 연결을 얻지 못했거나 쿼리가 시간을 넘김", exception)
+        return temporarilyUnavailable()
     }
 
     // Spring MVC가 던지는 오류는 이 함수로 온다. 400과 500에만 코드를 붙이고 404, 405, 406, 415 등은 Spring의 응답을 그대로 쓴다.
@@ -68,7 +72,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         request: WebRequest,
     ): ResponseEntity<Any>? {
         if (statusCode.isSameCodeAs(HttpStatus.INTERNAL_SERVER_ERROR)) {
-            return super.handleExceptionInternal(ex, handleUnexpected(ex), headers, statusCode, request)
+            return super.handleExceptionInternal(ex, unexpected(ex), headers, statusCode, request)
         }
         val response = super.handleExceptionInternal(ex, body, headers, statusCode, request)
         if (statusCode.isSameCodeAs(HttpStatus.BAD_REQUEST)) {
@@ -77,8 +81,17 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         return response
     }
 
+    /** 연결 풀에서 연결을 얻지 못했거나 쿼리가 취소된 경우. 둘 다 저장된 것이 없어 다시 시도해도 된다. */
+    private fun isDatabaseUnavailable(cause: Throwable): Boolean =
+        cause is SQLTransientConnectionException || (cause is SQLException && cause.sqlState == QUERY_CANCELED)
+
+    private fun unexpected(exception: Exception): ProblemDetail {
+        log.error("예상하지 못한 오류", exception)
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "요청을 처리하지 못했습니다.")
+    }
+
     private fun temporarilyUnavailable(): ProblemDetail =
-        problem(HttpStatus.SERVICE_UNAVAILABLE, "TEMPORARILY_UNAVAILABLE", "요청이 몰려 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
+        problem(HttpStatus.SERVICE_UNAVAILABLE, "TEMPORARILY_UNAVAILABLE", "일시적으로 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
 
     private fun problem(status: HttpStatus, code: String, detail: String): ProblemDetail =
         ProblemDetail.forStatusAndDetail(status, detail).apply { setProperty("code", code) }
@@ -89,5 +102,10 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         ErrorKind.NOT_FOUND -> HttpStatus.NOT_FOUND
         ErrorKind.CONFLICT -> HttpStatus.CONFLICT
         ErrorKind.RULE_VIOLATION -> HttpStatus.UNPROCESSABLE_CONTENT
+    }
+
+    private companion object {
+        /** PostgreSQL이 `statement_timeout`을 넘긴 쿼리를 취소할 때의 SQLSTATE. */
+        const val QUERY_CANCELED = "57014"
     }
 }

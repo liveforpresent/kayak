@@ -69,6 +69,16 @@ class BookingScenario(private val jdbc: JdbcClient, private val dataSource: Data
         }
     }
 
+    /** 잠금을 기다리는 쿼리를 취소한다. 쿼리 시간 제한을 넘겼을 때와 같은 오류(`57014`)가 난다. */
+    fun cancelLockWaits() {
+        jdbc.sql(
+            """
+            SELECT pg_cancel_backend(pid) FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+            """,
+        ).query().listOfRows()
+    }
+
     /** 잠금을 기다리는 DB 연결의 수 */
     fun lockWaits(): Int = jdbc.sql(
         "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",

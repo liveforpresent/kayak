@@ -72,6 +72,7 @@
 ## 문서 위치
 
 - 공통 문서: `docs/`, 설계 결정 기록(ADR): `docs/adr/` (파일명 예: `0001_BOOKING_CONCURRENCY.md`)
+- 문제 해결 기록: `docs/troubleshooting/` (파일명은 ADR과 같은 형식). 추가하면 `README.md`의 표에도 적는다.
 - 백엔드 문서: `api/docs/`
 - 영역별 지침: `api/CLAUDE.md`, `web/CLAUDE.md`
 - 문서는 필요할 때 만든다. 빈 문서를 미리 만들지 않는다.

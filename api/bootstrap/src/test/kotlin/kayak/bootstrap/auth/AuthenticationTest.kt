@@ -59,7 +59,7 @@ class AuthenticationTest(@LocalServerPort port: Int, private val jdbc: JdbcClien
     }
 
     @Test
-    fun `로그인하는 중에 DB 오류가 나면 로그인 실패가 아니라 500이다`() {
+    fun `로그인하는 중에 예상하지 못한 DB 오류가 나면 로그인 실패가 아니라 500이다`() {
         jdbc.sql("ALTER TABLE member RENAME TO member_unavailable").update()
         try {
             val response = client.login("member1")

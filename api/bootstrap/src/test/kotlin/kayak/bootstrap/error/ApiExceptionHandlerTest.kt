@@ -6,8 +6,11 @@ import kayak.common.ErrorKind
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.MediaType
+import org.springframework.jdbc.CannotGetJdbcConnectionException
 import org.springframework.resilience.InvocationRejectedException
+import org.springframework.security.authentication.InternalAuthenticationServiceException
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
@@ -17,6 +20,8 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
+import java.sql.SQLException
+import java.sql.SQLTransientConnectionException
 
 class ApiExceptionHandlerTest {
     private val mvc: MockMvc = MockMvcBuilders.standaloneSetup(FailingController())
@@ -63,6 +68,24 @@ class ApiExceptionHandlerTest {
         check("내부 내용" !in body) { body }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["/no-connection", "/no-connection-at-login", "/query-canceled"])
+    fun `BR-41 DB 연결을 얻지 못하거나 쿼리가 시간을 넘기면 TEMPORARILY_UNAVAILABLE로 응답한다`(path: String) {
+        val body = mvc.get(path).andExpect {
+            status { isServiceUnavailable() }
+            jsonPath("$.code") { value("TEMPORARILY_UNAVAILABLE") }
+        }.andReturn().response.contentAsString
+        check("내부 내용" !in body) { body }
+    }
+
+    @Test
+    fun `BR-41 그 밖의 DB 오류는 INTERNAL_ERROR로 응답한다`() {
+        mvc.get("/connection-lost").andExpect {
+            status { isInternalServerError() }
+            jsonPath("$.code") { value("INTERNAL_ERROR") }
+        }
+    }
+
     @Test
     fun `Spring이 던지는 500도 INTERNAL_ERROR로 응답한다`() {
         val body = mvc.get("/missing-variable").andExpect {
@@ -104,6 +127,24 @@ class ApiExceptionHandlerTest {
 
         @GetMapping("/rejected")
         fun rejected(): Unit = throw InvocationRejectedException("내부 내용", this)
+
+        @GetMapping("/no-connection")
+        fun noConnection(): Unit =
+            throw CannotGetJdbcConnectionException("내부 내용", SQLTransientConnectionException("내부 내용"))
+
+        // Spring Security는 계정을 조회하다 난 오류를 인증 오류로 감싼다.
+        @GetMapping("/no-connection-at-login")
+        fun noConnectionAtLogin(): Unit = throw InternalAuthenticationServiceException(
+            "내부 내용",
+            CannotGetJdbcConnectionException("내부 내용", SQLTransientConnectionException("내부 내용")),
+        )
+
+        @GetMapping("/query-canceled")
+        fun queryCanceled(): Unit = throw IllegalStateException("내부 내용", SQLException("내부 내용", "57014"))
+
+        // 커밋하다 끊겼다면 저장됐을 수도 있어 다시 시도하라고 하지 않는다.
+        @GetMapping("/connection-lost")
+        fun connectionLost(): Unit = throw IllegalStateException("내부 내용", SQLException("내부 내용", "08006"))
 
         // 경로에 없는 변수를 요구해 Spring이 MissingPathVariableException(500)을 던지게 한다.
         @GetMapping("/missing-variable")

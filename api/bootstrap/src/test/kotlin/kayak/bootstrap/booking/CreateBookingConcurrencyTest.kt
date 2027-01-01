@@ -161,11 +161,26 @@ class CreateBookingConcurrencyTest(
         assertTrue("40P01" in output.all)
     }
 
-    private fun assertUnavailable(response: ApiResponse, output: CapturedOutput) {
+    @Test
+    fun `BR-41 TC-17 저장하는 쿼리가 취소되면 503이고 저장하지 않는다`(output: CapturedOutput) {
+        lateinit var response: CompletableFuture<ApiResponse>
+        scenario.inOtherTransaction { other ->
+            // 커밋하지 않은 겹치는 예약을 두어 신청의 INSERT가 기다리게 한다.
+            other.insertBooking("RM-101", "member2", "10:00~11:00")
+            response = CompletableFuture.supplyAsync { member1.book("RM-101", "10:30~11:30") }
+            scenario.awaitLockWaits()
+            scenario.cancelLockWaits()
+            response.join()
+        }
+
+        assertUnavailable(response.join(), output, "쿼리가 시간을 넘김")
+    }
+
+    private fun assertUnavailable(response: ApiResponse, output: CapturedOutput, log: String = "잠금을 얻지 못함") {
         assertEquals(503, response.status) { response.body }
         assertEquals("TEMPORARILY_UNAVAILABLE", response.code)
         assertEquals(0, scenario.bookings().size)
-        assertTrue("잠금을 얻지 못함" in output.all)
+        assertTrue(log in output.all)
     }
 
     /** 나머지는 DB 제약이나 교착이 아니라 사전 검사에서 걸려야 한다. */

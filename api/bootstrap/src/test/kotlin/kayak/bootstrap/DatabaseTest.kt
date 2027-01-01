@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.jdbc.datasource.SingleConnectionDataSource
 import org.springframework.transaction.support.TransactionTemplate
 import java.sql.SQLTransientConnectionException
 import javax.sql.DataSource
@@ -70,6 +71,22 @@ class DatabaseTest @Autowired constructor(
 
         assertTrue(pool.validationTimeout < pool.connectionTimeout) { "${pool.validationTimeout}, ${pool.connectionTimeout}" }
     }
+
+    @Test
+    fun `INF-11 쿼리 시간 제한은 모든 연결에서 5초이고 잠금 대기 제한보다 길다`() {
+        val held = List(dataSource.unwrap(HikariDataSource::class.java).maximumPoolSize) { dataSource.connection }
+        val timeouts = try {
+            held.map { connection -> JdbcClient.create(SingleConnectionDataSource(connection, true)) }
+                .map { client -> listOf("statement_timeout", "lock_timeout").map { client.settingInMillis(it) } }
+        } finally {
+            held.forEach { it.close() }
+        }
+
+        assertEquals(setOf(listOf(5000L, 3000L)), timeouts.toSet())
+    }
+
+    private fun JdbcClient.settingInMillis(name: String): Long =
+        sql("SELECT setting FROM pg_settings WHERE name = :name").param("name", name).query(Long::class.java).single()
 
     private fun queryValue(sql: String): String = jdbc.sql(sql).query(String::class.java).single()
 }

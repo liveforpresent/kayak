@@ -146,7 +146,7 @@
 | `INVALID_PLACE_SETTINGS` | 422 | 장소 설정값이 검증 기준을 어김. 모르는 상태와 잘못된 시각 형식 포함 | BR-07, BR-08 |
 | `INVALID_SEARCH_PERIOD` | 422 | 검색 시간대나 일정 기간의 종료가 시작보다 빠름 | BR-05, BR-44 |
 | `INTERNAL_ERROR` | 500 | 예상하지 못한 오류. 원인은 로그에만 남긴다 | - |
-| `TEMPORARILY_UNAVAILABLE` | 503 | 교착, 잠금 대기 초과, 동시 처리 한도 초과 | BR-41 |
+| `TEMPORARILY_UNAVAILABLE` | 503 | 교착, 잠금 대기 초과, 동시 처리 한도 초과, DB 연결 대기 초과, 쿼리 시간 초과 | BR-41 |
 
 ## 4. 구현 순서
 

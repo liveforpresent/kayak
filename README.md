@@ -24,6 +24,58 @@
 
 처음 실행할 때는 이미지와 라이브러리를 내려받으므로 인터넷이 필요합니다.
 
+## 시스템 구성
+
+### 전체 구성
+
+```mermaid
+flowchart LR
+  browser[브라우저] -->|HTTP| web[web<br/>화면 제공, nginx]
+  web -->|/api 요청| api[api<br/>Spring Boot]
+  api --> db[(db<br/>PostgreSQL)]
+```
+
+- Docker Compose로 한 번에 실행합니다. api와 db의 포트는 밖으로 열지 않고 web으로만 접속합니다.
+- 시작 순서와 비밀값, 장소 데이터까지 담은 도식은 [아키텍처 1장](api/docs/ARCHITECTURE.md#1-구성도)에 있습니다.
+
+### 백엔드 내부 구조
+
+예약 신청이 api 안에서 처리되는 경로입니다. 화살표는 호출하는 방향입니다.
+
+```mermaid
+flowchart LR
+  request[요청] --> security[로그인 확인<br/>Spring Security]
+  security --> controller
+  subgraph booking[예약 모듈 booking]
+    controller[컨트롤러<br/>adapter] --> usecase[유스케이스<br/>application]
+    usecase --> domain[예약 규칙<br/>domain]
+    usecase --> repository[DB 저장과 조회<br/>adapter]
+  end
+  usecase --> others[장소, 구성원 모듈<br/>place, member]
+  repository --> db[(PostgreSQL)]
+```
+
+| 계층 | 맡는 일 |
+|---|---|
+| `adapter` | HTTP 요청과 응답, DB 저장과 조회, 정해진 시각에 실행하는 작업 |
+| `application` | 기능 하나의 처리 순서, 트랜잭션, 잠금 |
+| `domain` | 예약 규칙과 상태 변경. Spring과 DB를 모르므로 규칙만 따로 테스트할 수 있습니다 |
+
+- **의존 방향:** `adapter → application → domain`입니다. DB에 저장하고 조회하는 기능은 `application`에 인터페이스만 두고 `adapter`에서 구현합니다.
+- **신청 한 건의 순서:** 동시 처리 한도 확인 → 예약자와 장소 잠금 → 규칙 검사 → 저장
+- 모듈과 패키지는 [아키텍처 2장](api/docs/ARCHITECTURE.md#2-모듈과-패키지), 신청, 변경, 승인의 자세한 흐름은 [5장](api/docs/ARCHITECTURE.md#5-예약-흐름)에 있습니다.
+
+## 핵심 설계 결정
+
+비교한 대안과 감수할 단점은 각 문서에 있습니다.
+
+| 결정 | 효과 | 기록 |
+|---|---|---|
+| 신청할 때 예약자와 장소를 차례로 잠그고, DB 제약으로 한 번 더 막음 | 동시에 신청해도 겹친 예약이 저장되지 않음 | [ADR 0003](docs/adr/0003_BOOKING_CONCURRENCY.md) |
+| 장소를 잠그는 요청은 동시에 6개까지만 처리 | 한 장소가 14초 동안 막혀 신청 30건이 밀렸을 때, 상관없는 조회의 중앙값 3.3초 → 8~12ms | [ADR 0013](docs/adr/0013_LIMITED_CONCURRENCY.md) |
+| 승인 대기의 만료를 조회하거나 신청하는 시점에 판단 | 정리 작업이 늦어도 시작 시각이 지난 승인 대기가 새 예약을 막지 않음 | [ADR 0004](docs/adr/0004_PENDING_EXPIRATION.md) |
+| 예약, 장소, 구성원을 모듈로 나누고 의존 방향을 고정 | 반대 방향으로 참조하면 컴파일되지 않음 | [ADR 0002](docs/adr/0002_MODULE_STRUCTURE.md) |
+
 ## 실행
 
 저장소 루트에서 실행합니다.

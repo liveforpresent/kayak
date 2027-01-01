@@ -40,30 +40,56 @@ flowchart LR
 
 ### 백엔드 내부 구조
 
-예약 신청이 api 안에서 처리되는 경로입니다. 화살표는 호출하는 방향입니다.
+예약, 장소, 구성원을 각각 모듈로 만들고, 모듈마다 안쪽을 헥사고날 구조(포트와 어댑터)로 나눴습니다.
+
+#### 모듈 안쪽: 헥사고날 구조
+
+예약 모듈을 기준으로 그렸습니다. 실선은 호출, 점선은 인터페이스 구현입니다.
 
 ```mermaid
 flowchart LR
-  request[요청] --> security[로그인 확인<br/>Spring Security]
-  security --> controller
-  subgraph booking[예약 모듈 booking]
-    controller[컨트롤러<br/>adapter] --> usecase[유스케이스<br/>application]
-    usecase --> domain[예약 규칙<br/>domain]
-    usecase --> repository[DB 저장과 조회<br/>adapter]
+  subgraph inbound[들어오는 어댑터]
+    web[컨트롤러<br/>adapter.web]
+    scheduler[만료 스케줄러<br/>adapter.scheduler]
   end
-  usecase --> others[장소, 구성원 모듈<br/>place, member]
-  repository --> db[(PostgreSQL)]
+  subgraph inside[안쪽: 규칙과 처리 순서]
+    usecase[유스케이스<br/>application]
+    domain{{예약 규칙<br/>domain}}
+    port([저장소 포트<br/>application.port])
+  end
+  subgraph outbound[나가는 어댑터]
+    persistence[저장소 구현<br/>adapter.persistence]
+  end
+  web --> usecase
+  scheduler --> usecase
+  usecase --> domain
+  usecase --> port
+  port ~~~ persistence
+  persistence -.->|구현| port
+  persistence --> db[(PostgreSQL)]
 ```
 
-| 계층 | 맡는 일 |
-|---|---|
-| `adapter` | HTTP 요청과 응답, DB 저장과 조회, 정해진 시각에 실행하는 작업 |
-| `application` | 기능 하나의 처리 순서, 트랜잭션, 잠금 |
-| `domain` | 예약 규칙과 상태 변경. Spring과 DB를 모르므로 규칙만 따로 테스트할 수 있습니다 |
+- **DB와 분리:** 유스케이스는 포트(인터페이스)만 알고, DB를 다루는 코드는 바깥의 어댑터가 포트에 맞춰 구현합니다.
+- **규칙만 따로 테스트:** `domain`은 Spring과 DB를 참조하지 않습니다.
+- **포트는 나가는 쪽에만:** 유스케이스는 구현이 하나뿐이라 인터페이스를 만들지 않고 컨트롤러가 직접 호출합니다.
+- **자동 검사:** 바깥에서 안쪽으로만 의존하는지 [아키텍처 테스트](api/docs/TEST_PLAN.md#아키텍처-검사)로 확인합니다.
 
-- **의존 방향:** `adapter → application → domain`입니다. DB에 저장하고 조회하는 기능은 `application`에 인터페이스만 두고 `adapter`에서 구현합니다.
+#### 모듈 사이: 의존 방향
+
+화살표는 의존하는 방향입니다.
+
+```mermaid
+flowchart LR
+  booking[예약<br/>booking] --> place[장소<br/>place]
+  place --> member[구성원<br/>member]
+  booking --> member
+```
+
+- 반대 방향으로 참조하면 컴파일되지 않습니다.
+- 예약은 장소와 구성원의 `application`을 거쳐 잠금과 설정을 얻습니다. 다른 모듈의 포트와 어댑터는 쓰지 않습니다.
 - **신청 한 건의 순서:** 동시 처리 한도 확인 → 예약자와 장소 잠금 → 규칙 검사 → 저장
-- 모듈과 패키지는 [아키텍처 2장](api/docs/ARCHITECTURE.md#2-모듈과-패키지), 신청, 변경, 승인의 자세한 흐름은 [5장](api/docs/ARCHITECTURE.md#5-예약-흐름)에 있습니다.
+
+공통 모듈까지 담은 구성은 [아키텍처 2장](api/docs/ARCHITECTURE.md#2-모듈과-패키지), 신청, 변경, 승인의 자세한 흐름은 [5장](api/docs/ARCHITECTURE.md#5-예약-흐름)에 있습니다.
 
 ## 핵심 설계 결정
 

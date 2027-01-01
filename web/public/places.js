@@ -104,14 +104,14 @@ function placeDetail(place, period, attendeeCount) {
     try {
       const booking = await whileDisabled([submit], () => saveBooking('/api/bookings', bookingRequest(values)));
       message.info(savedMessage('신청', booking.status));
-      date.value = values.period.startDate;
       times.clear();
     } catch (error) {
       message.error(error.message);
       // 다른 시간을 추측해 다시 신청하지 않도록 신청할 수 있는 시간을 바로 보여준다.
       if (error.code === 'PLACE_TIME_OVERLAP') times.show(values.period);
     }
-    // 겹쳐서 실패했을 때도 그 사이 바뀐 일정을 보여준다.
+    // 실패했을 때도 신청한 날짜의 바뀐 일정을 보여준다.
+    date.value = values.period.startDate;
     await showSchedule();
   };
 

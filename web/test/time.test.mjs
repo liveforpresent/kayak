@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addDays, daysBetween, defaultPeriod, formatPeriod, periodOf, timeOptions, toIso } from '../public/time.js';
+import {
+  addDays, daysBetween, defaultPeriod, formatAvailableTime, formatPeriod, minutesOf, periodOf, timeOptions, toIso,
+} from '../public/time.js';
 
 test('BR-11 시각은 30분 간격으로 고르고 종료에만 24:00이 있다', () => {
   const options = timeOptions();
@@ -31,6 +33,24 @@ test('예약 시간을 요일과 함께 보여주고 자정에 끝나면 24:00�
   assert.equal(formatPeriod('2027-01-05T10:00:00+09:00', '2027-01-05T11:30:00+09:00'), '2027-01-05 (화) 10:00~11:30');
   assert.equal(formatPeriod('2027-01-05T22:00:00+09:00', '2027-01-06T00:00:00+09:00'), '2027-01-05 (화) 22:00~24:00');
   assert.equal(formatPeriod('2027-01-05T23:00:00+09:00', '2027-01-06T01:00:00+09:00'), '2027-01-05 (화) 23:00~2027-01-06 (수) 01:00');
+});
+
+test('BR-48 입력한 시작과 종료로 이용 시간을 구한다', () => {
+  const minutes = (startDate, startTime, endDate, endTime) => minutesOf({ startDate, startTime, endDate, endTime });
+  assert.equal(minutes('2027-01-05', '10:00', '2027-01-05', '11:30'), 90);
+  assert.equal(minutes('2027-01-05', '23:00', '2027-01-05', '24:00'), 60);
+  assert.equal(minutes('2027-01-05', '23:30', '2027-01-06', '00:30'), 60);
+  assert.equal(minutes('2027-01-05', '11:00', '2027-01-05', '10:00'), -60);
+});
+
+test('BR-14 BR-48 신청할 수 있는 시간에 자정과 즉시 이용을 구분해 보여준다', () => {
+  const label = (start, end, checkedAt = '2027-01-05T10:05:00+09:00') =>
+    formatAvailableTime({ startAt: `2027-01-${start}:00+09:00`, endAt: `2027-01-${end}:00+09:00` }, checkedAt);
+  assert.equal(label('05T10:00', '05T11:00'), '10:00~11:00 (지금 시작)');
+  assert.equal(label('05T10:30', '05T11:30'), '10:30~11:30');
+  assert.equal(label('05T10:30', '05T11:30', '2027-01-05T10:30:00+09:00'), '10:30~11:30 (지금 시작)');
+  assert.equal(label('05T23:00', '06T00:00'), '23:00~24:00');
+  assert.equal(label('05T23:30', '06T00:30'), '23:30~다음 날 00:30');
 });
 
 test('날짜를 월과 연도를 넘겨 계산한다', () => {

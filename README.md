@@ -6,6 +6,16 @@
 - `web`: 화면 (정적 파일, nginx)
 - 설계 문서: [요구사항](docs/REQUIREMENTS.md), [도메인 규칙](docs/DOMAIN_RULES.md), [아키텍처](api/docs/ARCHITECTURE.md), [결정 기록](docs/adr/)
 
+## 문제 해결 기록
+
+고른 이유, 측정 조건, 남은 한계는 각 문서에 있다.
+
+| 문제 | 해결 | 결과 |
+|---|---|---|
+| [예약이 쌓일수록 조회와 신청이 느려짐](docs/troubleshooting/0001_BOOKING_TIME_RANGE_QUERY.md) | 인덱스 추가 없이 조회 조건 변경 | 예약 40만 건에서 신청할 때의 조회 2.7ms → 0.07ms |
+| [본인 예약과 겹쳤는데 다른 사람에게 뺏긴 것처럼 보임](docs/troubleshooting/0002_BOOKING_OVERLAP_REASON.md) | 본인 예약을 먼저 검사하고 안내 문구 수정 | 누구의 예약과 겹쳤는지 구분해 알림 |
+| [거절될 때마다 다른 시간을 추측해야 함](docs/troubleshooting/0003_AVAILABLE_TIMES.md) | 신청과 같은 규칙으로 가능한 시간을 모두 안내 | 시작 시각 48개에 실제로 신청한 결과와 일치 |
+
 ## 준비물
 
 - 실행: Docker와 Docker Compose. JDK는 필요 없다.

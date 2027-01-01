@@ -367,7 +367,7 @@ internal class BookingQueryPersistenceAdapter(private val jdbc: JdbcClient) : Bo
         /**
          * 거절, 취소, 만료는 겹침 제약의 인덱스에 없어 시간으로 바로 찾지 못한다.
          * `:includeInactive` 조건은 항상 참이지만 지우지 않는다. 지우면 반복해서 실행할 때 더 느린 계획으로 바뀐다
-         * (api/docs/performance/0001_BOOKING_TIME_RANGE_QUERY.md).
+         * (docs/troubleshooting/0001_BOOKING_TIME_RANGE_QUERY.md).
          */
         const val SCHEDULE_WITH_INACTIVE = """
             $SELECT_SCHEDULE AND b.start_at < :endAt AND b.end_at > :startAt AND (:includeInactive OR $OCCUPIES_TIME)

@@ -17,6 +17,9 @@ internal class PlacePersistenceAdapter(
 
     override fun lockById(id: PlaceId): Place? = jpa.lockById(id.value)?.toDomain()
 
+    override fun findWithoutLock(id: PlaceId): Place? =
+        entityManager.find(PlaceJpaEntity::class.java, id.value)?.toDomain()
+
     override fun add(place: Place) {
         entityManager.persist(PlaceJpaEntity.from(place))
         entityManager.flush()

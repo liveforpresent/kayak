@@ -35,7 +35,7 @@ flowchart TD
 | 모듈 | 역할 |
 |---|---|
 | `bootstrap` | 실행 클래스, 공통 오류 처리, 동시 처리 한도 적용, API 명세, Flyway, `Clock`. 통합·동시성·아키텍처 테스트 |
-| `booking` | 예약 규칙, 예약 이력, 예약이 필요한 조회(빈 장소 검색, 장소 일정, 점검 영향 예약) |
+| `booking` | 예약 규칙, 예약 이력, 예약이 필요한 조회(빈 장소 검색, 신청할 수 있는 시간, 장소 일정, 점검 영향 예약) |
 | `place` | 장소 설정과 점검 상태, 장소 이력, JSON 불러오기, 시간대 없는 장소 탐색 |
 | `member` | 계정과 역할, 로그인과 보안 설정, 초기 계정, 예약자 행 잠금 |
 | `common` | 규칙 위반을 나타내는 `DomainException`, 오류 코드의 공통 형식 `ErrorCode`, 분류 `ErrorKind`, 새 ID를 만드는 `generateUuid()`, 동시 처리 수를 제한할 함수에 붙이는 `@LimitedConcurrency` |
@@ -122,6 +122,7 @@ kayak.member
 | 장소 설정 변경 | Place | - | - |
 | 장소 탐색(시간대 없음, BR-05) | - | - | Place |
 | 빈 장소 검색(BR-05), 장소 일정(BR-44), 점검 영향 예약(BR-47) | - | - | Booking, Place, Member(이름) |
+| 신청할 수 있는 시간(BR-48) | - | - | Booking, Place. 도메인 객체로 읽음(ADR 0009) |
 | 내 예약(BR-45) | - | - | Booking, Place |
 | 승인 대기 목록(BR-28), 예약 상세(BR-43) | - | - | Booking, Place, Member(이름) |
 | 예약 이력(BR-40) | - | - | Booking, Member(이름) |

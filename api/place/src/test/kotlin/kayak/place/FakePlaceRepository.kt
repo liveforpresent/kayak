@@ -13,6 +13,8 @@ internal class FakePlaceRepository(vararg stored: String) : PlaceRepository {
 
     override fun lockById(id: PlaceId): Place? = added.find { it.id == id }
 
+    override fun findWithoutLock(id: PlaceId): Place? = added.find { it.id == id }
+
     override fun add(place: Place) {
         check(ids.add(place.id)) { "이미 있는 장소: ${place.id}" }
         added += place

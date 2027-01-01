@@ -41,6 +41,7 @@
 | UC-22 | 초기 계정 추가 | `addInitialMembers` | member | 내부 | 시작할 때 | REQ-01, REQ-14 | BR-01 | 상 | 2 |
 | UC-23 | 장소 JSON 불러오기 | `importPlaces` | place | 내부 | 시작할 때 | REQ-02, REQ-12, REQ-14 | BR-06, BR-07 | 상 | 3 |
 | UC-24 | 승인 대기 만료 정리 | `expirePendingBookings` | booking | 내부 | 1분마다 | REQ-08, REQ-12 | BR-27, BR-40 | 중 | 6 |
+| UC-25 | 신청할 수 있는 시간 | `searchAvailableTimes` | booking | 조회 | 로그인 | REQ-03 | BR-04, BR-10~21, BR-27, BR-37, BR-48 | 중 | 13 |
 
 - 시간대를 지정한 검색은 예약 현황이 필요해 booking이 맡는다(UC-13). place는 booking을 참조할 수 없다.
 - 관리자는 거절, 취소, 만료된 타인 예약과 그 이력(UC-17)을 장소 일정(UC-14)의 별도 조건으로 찾는다(BR-44).
@@ -65,6 +66,7 @@
 - `POST /api/bookings/{id}/change`는 바꾸지 않을 항목도 지금 값으로 모두 받고, `POST /api/bookings`와 같은 항목을 응답한다. 값이 모두 같으면 버전이 그대로다(BR-33). `reapprovalConfirmed`를 보내지 않으면 안내를 확인하지 않은 것으로 본다(BR-31).
 - 승인, 거절, 취소는 예약 ID, 바뀐 상태, 새 버전만 응답한다. 조기 반납과 조기 종료는 앞당긴 종료 시각 `endAt`도 응답한다. 본인 취소와 조기 반납은 요청 본문을 받지 않는다. 형식이 틀린 예약 ID는 400, 형식은 맞지만 없는 ID는 404다.
 - `GET /api/places/available`은 `startAt`과 `endAt`을 반드시 받고, 나머지 조건과 응답 항목은 `version`이 없는 것만 빼면 `GET /api/places`와 같다. 지난 시각처럼 예약할 수 있는 장소가 없을 뿐이면 오류가 아니라 빈 목록이다. 쿼리의 `+`는 공백으로 읽히므로 `+09:00`은 `%2B09:00`으로 보낸다.
+- `GET /api/places/{id}/available-times`는 한국 날짜 `date`와 이용 시간 `durationMinutes`(분)를 반드시 받는다. 시작 시각이 그 날짜인 시간만 빠른 순으로 `times`에 담고, 없으면 빈 목록이다. `checkedAt`은 판단한 시각이며 `startAt`이 이보다 늦지 않으면 즉시 이용(BR-14)이다. 결과는 참고용이고 신청할 때 다시 검사한다.
 - `GET /api/places/{id}/schedule`은 한국 날짜 `startDate`, `endDate`와 관리자만 쓰는 `includeInactive`(거절, 취소, 만료 포함)를 받는다. 예약마다 시간과 예약자 이름을 주고, 예약 ID와 내용, 상태, 버전은 `details`에 담는다. 구성원이 보는 타인의 예약은 `details`가 `null`이다(BR-04).
 - `PUT /api/admin/places/{id}/settings`는 바꾸지 않을 항목도 모두 받는다. `operatingHours`의 `null`은 24시간, `maxBookingMinutes`의 `null`은 제한 없음이므로, 빠뜨린 항목은 `null`로 보지 않고 400으로 거절한다. 저장한 설정과 버전을 응답하며, 값이 모두 같으면 버전이 그대로다(BR-08).
 - `GET /api/admin/places/{id}/history`는 페이지를 나누지 않고 최신순으로 모두 응답한다. 시각이 같으면 나중에 바꾼 것이 앞에 온다. `before`와 `after`에는 바뀐 항목만 있다.
@@ -80,6 +82,7 @@
 | `GET /api/auth/me` | UC-03 | 200 | - | 중 | 2 |
 | `GET /api/places` | UC-12 | 200 | - | 상 | 3 |
 | `GET /api/places/available` | UC-13 | 200 | - | 중 | 5 |
+| `GET /api/places/{id}/available-times` | UC-25 | 200 | - | 중 | 13 |
 | `GET /api/places/{id}/schedule` | UC-14 | 200 | - | 상 | 5 |
 | `POST /api/bookings` | UC-04 | 201 | - | 상 | 4 |
 | `GET /api/bookings/me` | UC-15 | 200 | - | 상 | 4 |
@@ -116,7 +119,7 @@
 
 | 코드 | HTTP | 발생 조건 | BR |
 |---|---|---|---|
-| `INVALID_REQUEST` | 400 | 형식 오류, 필수값 누락. 빈 제목·목적·사유, 너무 긴 제목·목적·사유, 형식이 틀린 예약 ID, 빠진 `expectedVersion`, 빠졌거나 자료형이 다른 장소 설정, 시작일과 종료일 중 하나만 보낸 일정 조회, 시작이나 종료가 없는 빈 장소 검색, 1명 미만의 탐색 인원, NUL 문자가 있는 탐색 조건, 음수 페이지, 1건 미만의 페이지 크기 포함 | BR-05, BR-08, BR-23, BR-26, BR-36, BR-42, BR-44, BR-46 |
+| `INVALID_REQUEST` | 400 | 형식 오류, 필수값 누락. 빈 제목·목적·사유, 너무 긴 제목·목적·사유, 형식이 틀린 예약 ID, 빠진 `expectedVersion`, 빠졌거나 자료형이 다른 장소 설정, 시작일과 종료일 중 하나만 보낸 일정 조회, 시작이나 종료가 없는 빈 장소 검색, 날짜나 이용 시간이 없는 신청할 수 있는 시간 조회, 1명 미만의 탐색 인원, NUL 문자가 있는 탐색 조건, 음수 페이지, 1건 미만의 페이지 크기 포함 | BR-05, BR-08, BR-23, BR-26, BR-36, BR-42, BR-44, BR-46, BR-48 |
 | `QUERY_LIMIT_EXCEEDED` | 400 | 장소 일정의 기간이나 한 페이지의 건수가 최대를 넘음 | BR-44, BR-46 |
 | `UNAUTHENTICATED` | 401 | 로그인하지 않음 | BR-01 |
 | `LOGIN_FAILED` | 401 | 로그인 ID나 비밀번호가 틀리거나 비어 있음. 이유를 구분하지 않는다 | BR-01 |
@@ -131,14 +134,14 @@
 | `VERSION_MISMATCH` | 409 | 본 뒤로 대상이 바뀜 | BR-42 |
 | `INVALID_BOOKING_STATUS` | 409 | 현재 상태에서 할 수 없는 일(상태 전이표의 ✕) | BR-25~27, BR-29, BR-34~36, BR-39 |
 | `REAPPROVAL_NOT_CONFIRMED` | 409 | 재승인이 필요한데 안내를 확인하지 않음 | BR-31 |
-| `INVALID_BOOKING_TIME` | 422 | 30분 경계나 최소 길이를 어김 | BR-11 |
+| `INVALID_BOOKING_TIME` | 422 | 30분 경계나 최소 길이를 어김 | BR-11, BR-48 |
 | `START_TIME_PASSED` | 422 | 시작 시각이 지났고 즉시 이용도 아님 | BR-13, BR-14 |
-| `BOOKING_WINDOW_EXCEEDED` | 422 | 예약 가능 기간을 넘음 | BR-15 |
+| `BOOKING_WINDOW_EXCEEDED` | 422 | 예약 가능 기간을 넘음 | BR-15, BR-48 |
 | `OUTSIDE_OPERATING_HOURS` | 422 | 운영시간을 벗어나거나 자정을 넘을 수 없음 | BR-16, BR-17 |
-| `MAX_DURATION_EXCEEDED` | 422 | 예약 하나가 최대 시간을 넘음 | BR-18, BR-19 |
+| `MAX_DURATION_EXCEEDED` | 422 | 예약 하나가 최대 시간을 넘음 | BR-18, BR-19, BR-48 |
 | `CONSECUTIVE_DURATION_EXCEEDED` | 422 | 이어진 예약의 합계가 최대 시간을 넘음 | BR-20 |
 | `ATTENDEE_COUNT_OUT_OF_RANGE` | 422 | 인원이 1명 미만이거나 정원을 넘음 | BR-22 |
-| `PLACE_IN_MAINTENANCE` | 422 | 점검 중이라 할 수 없는 신청, 승인, 변경 | BR-25, BR-37, BR-38 |
+| `PLACE_IN_MAINTENANCE` | 422 | 점검 중이라 할 수 없는 신청, 승인, 변경, 신청할 수 있는 시간 조회 | BR-25, BR-37, BR-38, BR-48 |
 | `END_TIME_UNCHANGED` | 422 | 조기 반납이나 조기 종료를 해도 종료 시각이 같음 | BR-35, BR-36 |
 | `INVALID_PLACE_SETTINGS` | 422 | 장소 설정값이 검증 기준을 어김. 모르는 상태와 잘못된 시각 형식 포함 | BR-07, BR-08 |
 | `INVALID_SEARCH_PERIOD` | 422 | 검색 시간대나 일정 기간의 종료가 시작보다 빠름 | BR-05, BR-44 |
@@ -163,6 +166,7 @@
 | 10 | 예약 상세와 이력 | UC-16, UC-17 | `feat/booking-detail` | 처리 결과와 사유는 "내 예약"에서 이미 볼 수 있다 | |
 | 11 | 화면 | 없음 | `feat/web-core` | API가 정해진 뒤 핵심 흐름만 만든다(REQ-16). 1번에서 만든 `web`에 업무 화면을 더한다 | |
 | 12 | README 마무리 | 없음 | `docs/readme` | 새로 클론해 적힌 명령대로 실행하며 REQ-13과 REQ-14를 확인한다 | INF-04 |
+| 13 | 신청할 수 있는 시간 | UC-25 | `feat/available-times` | 겹침과 합산의 판단을 신청과 함께 쓰므로 신청 규칙이 완성된 뒤에 만든다 | |
 
 - 1번은 업무 기능 없이 실행되는 것까지 만든다. compose에는 DB 비밀번호만 만드는 `secrets-init`, `db`, `api`와 api 상태만 보여주는 `web`을 두고, README에는 실행과 테스트 방법을 적는다. 계정 비밀번호는 2번에서 추가한다.
 - OpenAPI 생성(springdoc)은 3번에서 추가한다. 2번에는 명세에 나올 API가 `GET /api/auth/me`뿐이다.

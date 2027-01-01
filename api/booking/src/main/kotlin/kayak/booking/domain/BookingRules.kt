@@ -5,6 +5,7 @@ import kayak.place.domain.BookingTerms
 import kayak.place.domain.PlaceId
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
@@ -38,6 +39,27 @@ internal class BookingRules(private val terms: BookingTerms, now: Instant) {
     fun allowsPeriod(period: BookingPeriod): Boolean =
         !terms.inMaintenance && startsInTime(period) && isWithinWindow(period) &&
             isWithinOperatingHours(period) && isWithinMaxDuration(period)
+
+    /**
+     * 한국 날짜 [date]에 시작하는 [minutes]분 가운데 장소 설정과 현재 시각으로만 보면 신청할 수 있는 시간을 빠른 순으로 찾는다(BR-48).
+     * 어느 시각에 시작해도 어기는 조건은 신청할 때와 같은 순서와 이유로 거절한다.
+     */
+    fun findPeriodsStartingOn(date: LocalDate, minutes: Int): List<BookingPeriod> {
+        terms.requireNotInMaintenance()
+        // 지난 날짜도 이용 시간은 검사한다. 옛 한국 시각은 30분 경계와 어긋나므로 오늘의 시간으로 검사한다.
+        val today = now.atZone(KOREA).toLocalDate()
+        val periods = BookingPeriod.allStartingOn(maxOf(date, today), minutes)
+        checkWindow(periods.first())
+        checkDuration(periods.first())
+        return if (date < today) emptyList() else periods.filter { allowsPeriod(it) }
+    }
+
+    /** [period]가 [others]와 겹치지 않고 이어진 예약의 합계도 최대 시간을 넘지 않는지(BR-48). */
+    fun allowsAmong(others: List<Booking>, period: BookingPeriod, placeId: PlaceId, bookerId: MemberId): Boolean {
+        val active = others.filter { it.occupiesTime(now) }
+        return !overlapsBooker(period, bookerId, active) && !overlapsPlace(period, placeId, active) &&
+            isWithinConsecutiveDuration(period, placeId, bookerId, active)
+    }
 
     /** 신규 신청의 모든 조건을 검사한다. 여러 개를 어기면 먼저 걸린 이유로 거절한다(api/docs/USE_CASES.md 3장). */
     fun checkNew(
@@ -79,7 +101,7 @@ internal class BookingRules(private val terms: BookingTerms, now: Instant) {
         // 같은 장소의 본인 예약과 겹친 것을 다른 사람에게 뺏긴 것으로 알리지 않도록 본인 예약을 먼저 본다.
         checkBookerOverlap(period, bookerId, active)
         checkPlaceOverlap(period, placeId, active)
-        checkConsecutiveDuration(period, active.filter { it.placeId == placeId && it.bookerId == bookerId })
+        checkConsecutiveDuration(period, placeId, bookerId, active)
     }
 
     /** BR-13, BR-14 */
@@ -134,22 +156,29 @@ internal class BookingRules(private val terms: BookingTerms, now: Instant) {
             "인원은 1명부터 ${terms.capacity}명까지입니다."
         }
 
-    /** BR-12. 상대 예약의 상태나 내용은 알리지 않는다(BR-04). */
+    /** BR-12 */
+    private fun overlapsPlace(period: BookingPeriod, placeId: PlaceId, active: List<Booking>): Boolean =
+        active.any { it.placeId == placeId && it.period.overlaps(period) }
+
+    /** 상대 예약의 상태나 내용은 알리지 않는다(BR-04). */
     private fun checkPlaceOverlap(period: BookingPeriod, placeId: PlaceId, active: List<Booking>) =
-        requireRule(
-            active.none { it.placeId == placeId && it.period.overlaps(period) },
-            BookingErrorCode.PLACE_TIME_OVERLAP,
-        ) { PLACE_OVERLAP_MESSAGE }
+        requireRule(!overlapsPlace(period, placeId, active), BookingErrorCode.PLACE_TIME_OVERLAP) { PLACE_OVERLAP_MESSAGE }
 
     /** BR-21 */
+    private fun overlapsBooker(period: BookingPeriod, bookerId: MemberId, active: List<Booking>): Boolean =
+        active.any { it.bookerId == bookerId && it.period.overlaps(period) }
+
     private fun checkBookerOverlap(period: BookingPeriod, bookerId: MemberId, active: List<Booking>) =
-        requireRule(
-            active.none { it.bookerId == bookerId && it.period.overlaps(period) },
-            BookingErrorCode.BOOKER_TIME_OVERLAP,
-        ) { BOOKER_OVERLAP_MESSAGE }
+        requireRule(!overlapsBooker(period, bookerId, active), BookingErrorCode.BOOKER_TIME_OVERLAP) { BOOKER_OVERLAP_MESSAGE }
 
     /** BR-20. 맞닿은 예약에 또 맞닿은 예약까지 모두 더한다. */
-    private fun checkConsecutiveDuration(period: BookingPeriod, own: List<Booking>) {
+    private fun isWithinConsecutiveDuration(
+        period: BookingPeriod,
+        placeId: PlaceId,
+        bookerId: MemberId,
+        active: List<Booking>,
+    ): Boolean {
+        val own = active.filter { it.placeId == placeId && it.bookerId == bookerId }
         var startAt = period.startAt
         var endAt = period.endAt
         for (booking in own.sortedByDescending { it.period.startAt }) {
@@ -158,11 +187,14 @@ internal class BookingRules(private val terms: BookingTerms, now: Instant) {
         for (booking in own.sortedBy { it.period.startAt }) {
             if (booking.period.startAt == endAt) endAt = booking.period.endAt
         }
+        return Duration.between(startAt, endAt).toMinutes() <= terms.maxMinutes
+    }
+
+    private fun checkConsecutiveDuration(period: BookingPeriod, placeId: PlaceId, bookerId: MemberId, active: List<Booking>) =
         requireRule(
-            Duration.between(startAt, endAt).toMinutes() <= terms.maxMinutes,
+            isWithinConsecutiveDuration(period, placeId, bookerId, active),
             BookingErrorCode.CONSECUTIVE_DURATION_EXCEEDED,
         ) { "이어진 예약을 합쳐 ${terms.maxMinutes}분까지 예약할 수 있습니다." }
-    }
 }
 
 internal const val PLACE_OVERLAP_MESSAGE = "이미 예약된 시간과 겹칩니다."

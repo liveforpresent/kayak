@@ -30,6 +30,10 @@ export function toIso(date, time) {
   return time === '24:00' ? `${addDays(date, 1)}T00:00:00+09:00` : `${date}T${time}:00+09:00`;
 }
 
+/** 입력한 시작부터 종료까지의 분. 규칙에 맞는 길이인지는 API가 검사한다. */
+export const minutesOf = ({ startDate, startTime, endDate, endTime }) =>
+  (Date.parse(toIso(endDate, endTime)) - Date.parse(toIso(startDate, startTime))) / (60 * 1000);
+
 /** 지금 이용할 수 있도록 현재 시각이 속한 30분 구간부터 1시간을 기본값으로 쓴다. */
 export function defaultPeriod(epochMillis) {
   const start = Math.floor(epochMillis / (HOUR / 2)) * (HOUR / 2);
@@ -50,6 +54,14 @@ export function formatPeriod(startAt, endAt) {
   if (dateOf(startAt) === dateOf(endAt)) return `${start}~${timeOf(endAt)}`;
   if (timeOf(endAt) === '00:00' && addDays(dateOf(startAt), 1) === dateOf(endAt)) return `${start}~24:00`;
   return `${start}~${formatDate(dateOf(endAt))} ${timeOf(endAt)}`;
+}
+
+/** 날짜를 정해 찾은 시간이므로 시작 날짜는 쓰지 않는다. 판단한 시각에 이미 시작했으면 즉시 이용이다(BR-14). */
+export function formatAvailableTime({ startAt, endAt }, checkedAt) {
+  const nextDay = dateOf(startAt) !== dateOf(endAt);
+  const end = nextDay ? (timeOf(endAt) === '00:00' ? '24:00' : `다음 날 ${timeOf(endAt)}`) : timeOf(endAt);
+  const immediate = Date.parse(startAt) <= Date.parse(checkedAt) ? ' (지금 시작)' : '';
+  return `${timeOf(startAt)}~${end}${immediate}`;
 }
 
 export const formatDateTime = (iso) => `${formatDate(dateOf(iso))} ${timeOf(iso)}`;

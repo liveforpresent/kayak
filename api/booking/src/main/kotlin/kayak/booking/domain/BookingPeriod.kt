@@ -2,6 +2,7 @@ package kayak.booking.domain
 
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 
 /** 예약 시간. [endAt]은 포함하지 않는다(BR-12). */
 internal data class BookingPeriod(val startAt: Instant, val endAt: Instant) {
@@ -31,6 +32,15 @@ internal data class BookingPeriod(val startAt: Instant, val endAt: Instant) {
         fun forSearch(startAt: Instant, endAt: Instant): BookingPeriod {
             requireRule(startAt <= endAt, BookingErrorCode.INVALID_SEARCH_PERIOD) { "종료가 시작보다 빠릅니다." }
             return BookingPeriod(startAt, endAt)
+        }
+
+        /** 한국 날짜 [date]의 30분 경계마다 시작하는 [minutes]분을 빠른 순으로 만든다(BR-48). */
+        fun allStartingOn(date: LocalDate, minutes: Int): List<BookingPeriod> {
+            val nextDay = date.plusDays(1).atStartOfDay(KOREA).toInstant()
+            return generateSequence(date.atStartOfDay(KOREA).toInstant()) { it.plusSeconds(SLOT_MINUTES * 60) }
+                .takeWhile { it < nextDay }
+                .map { BookingPeriod(it, it.plusSeconds(minutes * 60L)) }
+                .toList()
         }
     }
 }

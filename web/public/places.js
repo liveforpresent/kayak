@@ -1,4 +1,5 @@
 import { get, saveBooking } from './api.js';
+import { availableTimes } from './available-times.js';
 import { bookingFields, bookingRequest, periodFields } from './booking-form.js';
 import { button, el, field, latestOnly, messageBox, options, whileDisabled } from './dom.js';
 import { placeFacts, savedMessage, statusLabel } from './labels.js';
@@ -88,6 +89,14 @@ function placeDetail(place, period, attendeeCount) {
   const fields = bookingFields({ values: { placeId: place.id, period, attendeeCount, title: '', purpose: '' } });
   const message = messageBox();
   const submit = el('button', { type: 'submit' }, '신청');
+  const times = availableTimes(place.id, (picked) => {
+    fields.set({ ...fields.value(), period: picked });
+    message.clear();
+  });
+  const showTimes = button('가능한 시간 보기', () => {
+    const dates = [...fields.element.querySelectorAll('input[type="date"]')];
+    if (dates.every((input) => input.reportValidity())) whileDisabled([showTimes], () => times.show(fields.value().period));
+  });
   const apply = async (event) => {
     event.preventDefault();
     message.clear();
@@ -95,11 +104,14 @@ function placeDetail(place, period, attendeeCount) {
     try {
       const booking = await whileDisabled([submit], () => saveBooking('/api/bookings', bookingRequest(values)));
       message.info(savedMessage('신청', booking.status));
-      date.value = values.period.startDate;
+      times.clear();
     } catch (error) {
       message.error(error.message);
+      // 다른 시간을 추측해 다시 신청하지 않도록 신청할 수 있는 시간을 바로 보여준다.
+      if (error.code === 'PLACE_TIME_OVERLAP') times.show(values.period);
     }
-    // 겹쳐서 실패했을 때도 그 사이 바뀐 일정을 보여준다.
+    // 실패했을 때도 신청한 날짜의 바뀐 일정을 보여준다.
+    date.value = values.period.startDate;
     await showSchedule();
   };
 
@@ -107,7 +119,8 @@ function placeDetail(place, period, attendeeCount) {
   return [
     el('h2', {}, `${place.name} (${place.id})`),
     el('h3', {}, '일정'), field('날짜', date), scheduleMessage.element, schedule,
-    el('h3', {}, '예약 신청'), el('form', { onsubmit: apply }, fields.element, message.element, submit),
+    el('h3', {}, '예약 신청'), el('form', { onsubmit: apply }, fields.element, message.element,
+      el('div', { className: 'actions' }, submit, showTimes), times.elements),
   ];
 }
 
